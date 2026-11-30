@@ -1,0 +1,5 @@
+- Eşik ve kalibrasyon makale-ayrık holdout'ta seçilir; resmî dev yalnız raporlamada
+- Doğrulayıcılar eşik ayarını geçmez; öncel kestirilir ama NQ aktarımında F1 artmaz
+- Keşifsel zor dikkat dağıtıcılar AddSent F1'ini 57,98'den 82,43'e çıkarır
+- AdversarialQA'da daha-kötü-olmama gösterilemez; bedel cevap verme yanlılığıdır
+- İkizler yanlılığı büyük ölçüde giderir; %50 ikiz oranı NQ'da dengeyi kurmaz

@@ -1,0 +1,605 @@
+% Leakage-Free Threshold Calibration and Hard-Distractor Robustness on SQuAD 2.0: Gains and Limits
+% Elsevier elsarticle (tek sütun, preprint). Hakem kopyası için [review] seçeneğini kullanın.
+\documentclass[preprint,12pt]{elsarticle}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{times}
+\else
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\fi
+\usepackage[shorthands=off,turkish,english]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{dsfont}
+\usepackage{booktabs,tabularx,array,makecell}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{adjustbox}
+\usepackage{fvextra}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\AtBeginDocument{\renewcommand{\refname}{References}}
+\renewcommand{\arraystretch}{1.12}
+\renewcommand{\textfraction}{0.07}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\floatpagefraction}{0.8}
+\journal{Computational Linguistics}
+
+
+\begin{document}
+\begin{frontmatter}
+\title{Leakage-Free Threshold Calibration and Hard-Distractor Robustness on SQuAD 2.0: Gains and Limits}
+\author[ostim]{Şengül Çöl Demir\corref{cor1}\fnref{orcid1}}
+\ead{snglcl55@gmail.com, 250801009@ostimteknik.edu.tr}
+\author[ostim]{Ufuk Asil\fnref{orcid2}}
+\ead{ufuk.asil@ostimteknik.edu.tr}
+\cortext[cor1]{Corresponding author.}
+\fntext[orcid1]{ORCID: \href{https://orcid.org/0009-0002-3426-2829}{0009-0002-3426-2829}.}
+\fntext[orcid2]{ORCID: \href{https://orcid.org/0000-0001-6769-2097}{0000-0001-6769-2097}.}
+\affiliation[ostim]{organization={Department of Software Engineering, Ostim Technical University},
+  addressline={OSTİM, 100. Yıl Bulvarı, 55/F, Yenimahalle},
+  postcode={06374}, city={Ankara}, country={Türkiye}}
+\begin{abstract}
+In extractive question answering (QA) with unanswerable questions, deciding when to abstain is as critical as locating the right answer span. Yet common evaluation protocols tune abstention thresholds directly on the development set—introducing optimistic leakage—and measure adversarial robustness solely on answerable questions, where an answering bias can masquerade as resilience. This study examines abstention calibration and adversarial robustness on SQuAD~2.0 and Natural Questions (NQ) under a strictly leakage-free protocol and three pre-registration rounds: all thresholds and calibration parameters are fitted on 22 articles held out from training, never on dev. On SQuAD~2.0, Platt calibration with unlabeled Saerens-EM prior adaptation (\texttt{platt+ls}) significantly beats the default rule in 8 of 14 runs without a single significant loss, keeping 4 significant gains once holdout-threshold uncertainty is propagated via nested bootstrap, while roughly halving calibration error (ECE). Under controlled prior shift, the F1 advantage of \texttt{platt+ls} grows with shift magnitude, yet fails the pre-registered criterion in 2 of 30 cells; under zero-retraining transfer to NQ, the unlabeled prior is estimated accurately, but \texttt{platt+ls} achieves non-inferiority in only 2 of 6 runs. Neither joint nor external verifiers outperform threshold tuning on the null--span score difference alone, and easy augmentation yields no reliable gain. Exploratory hard distractors (C6) raise AddSent F1 from 57.98 to 82.43 and transfer to four AddSent-derived attacks, but fail non-inferiority on human-written AdversarialQA (significant loss in 1/3 seeds) and induce severe answering bias: on unanswerable controls with the gold sentence deleted and the distractor retained, C6 abstains 11.61--33.97 percentage points less than the baseline. Pairing hard distractors with unanswerable twins (C7) restores abstention at a seed-sensitive AddSent cost (0.40--4.09 F1 across five seeds), while a 50\% twin ratio narrows the trade-off on SQuAD but fails the abstention criterion on NQ. Both gain and answering bias replicate on DeBERTaV3-large and under from-scratch NQ training (on generator-matched attacks), though clean-F1 non-inferiority fails in both settings (large 1/3, NQ 2/3 seeds). Zero-shot Qwen2.5-7B-Instruct trails the relevant encoder in all three pre-registered comparisons. Robustness claims in QA with abstention should therefore always be evaluated alongside unanswerable adversarial controls and leakage-free, pre-registered comparisons.
+\end{abstract}
+\begin{keyword}
+extractive question answering \sep unanswerable questions \sep threshold calibration \sep prior shift \sep adversarial robustness \sep pre-registration \sep Natural Questions \sep large language model
+\end{keyword}
+\end{frontmatter}
+\section{Introduction}\label{sec:1}
+
+Extractive question answering (QA) selects a text span from a context paragraph. SQuAD 2.0 \citep{rajpurkar2018} added plausible-looking unanswerable questions, splitting the task into two decisions: abstaining when necessary and finding the correct span. Pre-trained encoders \citep{devlin2019,liu2019,he2021,he2023} approach human level in span finding, whereas abstention is often decided by a null-score rule tuned on no data (default threshold 0 in the example scripts of Hugging Face Transformers \citep{wolf2020}) or by a threshold selected directly on the official development (dev) set \citep{rajpurkar2018,devlin2019,zhang2021,hu2019}. In the latter case, dev is both tuning and test set, and the numbers are an optimistic upper bound. Moreover, 33.38\% of the training questions but 50.07\% of the dev questions are unanswerable; under this prior shift, a threshold tuned on the source may not be optimal on the target \citep{saerens2002}, models can be poorly calibrated \citep{guo2017}, and they are overconfident under domain shift \citep{kamath2020}.
+
+The second problem is robustness: when a misleading sentence is added to the paragraph (AddSent), the average F1 of 16 models drops from 75.4 to 36.4 \citep{jia2017}. In a model trained with unanswerable questions, this attack can cause a wrong span or an unnecessary abstention; because the adversarial sets are entirely answerable, robustness obtained through augmentation can also hide an answering bias.
+
+To the Hugging Face reference setup \citep{wolf2020}, we add a backbone upgrade, a joint verifier head, holdout-based calibration, two types of augmentation and a seed ensemble. In the first round, two configurations (C5, C6) were added on an exploratory basis after the initial findings, and the hypotheses of two tests (ADT, C7) were registered before the results were seen. The second pre-registration (2026-10-18) tests prior shift, transfer to Natural Questions \citep{kwiatkowski2019natural}, new out-of-family attacks, and the mechanism, twin-ratio, seed and scale arms; the third (2026-10-27) tests training from scratch on NQ and a large language model (LLM) comparison. The registrations were written before any model output was seen, but with knowledge of the earlier rounds' results \citep{vanmiltenburg2021preregistering}. Frontier LLMs also struggle with unanswerable questions \citep{kirichenko2025abstentionbench,slobodkin2023curious}.
+
+\subsection{Research questions}
+
+\begin{itemize}
+\item \textbf{RQ1:} Does selecting the threshold on an article-disjoint holdout instead of dev yield an F1 gain, and how close does it come to the oracle?
+\item \textbf{RQ2:} Does the prior estimated without labels by Saerens EM \citep{saerens2002} improve F1 and calibration error (ECE), and how does the gain change with the shift and under transfer to NQ?
+\item \textbf{RQ3:} Does a joint or external verifier carry information beyond the null–span score difference and the backbone upgrade?
+\item \textbf{RQ4:} How does augmentation affect AddSent performance and abstention; does the gain carry over out of family, which component produces it, and how do unanswerable twins change the trade-off?
+\item \textbf{RQ5:} Do the findings replicate under training from scratch on NQ, and where does a zero-shot LLM stand on the same controls?
+\end{itemize}
+
+\subsection{Contributions}
+
+\begin{enumerate}
+\item \textbf{Leakage-free abstention protocol, prior-shift calibration, and verifier audit.} We fit all decision thresholds and calibration parameters on an article-disjoint 22-article holdout rather than dev. On SQuAD~2.0, pre-specified \texttt{platt+ls} significantly beats the default rule in 8 of 14 planned single runs without a single significant loss (4/0 under nested bootstrap accounting for threshold uncertainty) and halves ECE. Unlabeled Saerens-EM estimates the target prior accurately under controlled shift and on NQ (H5b, H12b), yet fails the F1 gain criterion in 2 of 30 shift cells (H5a) and meets non-inferiority in only 2 of 6 runs under NQ transfer (H12a). Furthermore, neither a joint verifier head (C3) nor an external verifier (C5) beats threshold tuning alone in the seed mean, and C5 degrades AddSent F1 in all three seeds.
+\item \textbf{Hard-distractor robustness, answering bias, and unanswerable-twin trade-offs.} While easy augmentation yields no reliable gain, exploratory hard distractors (C6) lift AddSent F1 from 57.98 $\pm$ 2.48 to 82.43 $\pm$ 1.27 and transfer to four AddSent-derived attacks without being explained by data volume (H8a); fixed-position training, however, collapses when distractors move to the paragraph start (H8b), and non-inferiority fails on human-written AdversarialQA (H2, 2/3). Crucially, C6 induces severe answering bias on gold-deleted, distractor-bearing unanswerable controls (H3, H6e, H11b). Adding unanswerable twins (C7) eliminates this bias across both same-construction and novel controls at a seed-sensitive AddSent cost (H4b, H4d, H9b, H10c unmet), whereas a 50\% twin ratio (R50) narrows—but does not remove—the trade-off on SQuAD (H9d).
+\item \textbf{Multi-round pre-registered replication across model scale, Natural Questions, and an LLM baseline.} On DeBERTaV3-large and under from-scratch training on NQ (evaluated on generator-matched attacks), both the adversarial gain and the answering-bias cost replicate, and twins again restore abstention (H11a--b, H14a--c; H14c drops to 2/3 in a non-pre-registered page-disjoint sensitivity check). However, clean-F1 non-inferiority fails in both regimes (large 1/3, NQ 2/3 seeds; H11c, H14d), and the 50\% twin balance does not transfer to NQ (H14e). In all three pre-registered comparisons (H13a--c), a zero-shot 4-bit Qwen2.5-7B-Instruct baseline trails the corresponding fine-tuned encoders.
+\end{enumerate}
+
+\section{Related Work}\label{sec:2}
+
+\textbf{Extractive QA and abstention.} BERT \citep{devlin2019} computes the null score from the [CLS] position and selects the threshold on dev; RoBERTa \citep{liu2019} trains a joint answerability classifier; DeBERTa \citep{he2021} and DeBERTaV3 \citep{he2023} are current strong encoders. Most published dev results give neither CIs nor the number of seeds (S1 §2.1). LLMs also answer unanswerable questions confidently \citep{slobodkin2023curious}, and scale improves abstention little \citep{kirichenko2025abstentionbench}; moreover, probing studies show that LLMs lack semantic consistency across paraphrases and presentational forms \citep{ohmer2024form}. In our setup, by contrast, the model always sees the context paragraph.
+
+\textbf{Answer verification.} Read + Verify \citep{hu2019} and Retrospective Reader \citep{zhang2021} re-evaluate the answer with a separate verification step and tune the final threshold on dev; our joint head (C3) is lighter than these. Varshney et al. \citep{varshney2022investigating} found that no selective prediction method consistently beats the MaxProb baseline; we therefore measure the verifier against a threshold-tuned baseline, with F1 and the area under the risk–coverage curve (AURC).
+
+\textbf{Calibration, prior shift, and evaluation rigor.} Guo et al. \citep{guo2017} showed that modern networks are poorly calibrated and used ECE as the calibration metric; Kamath et al. \citep{kamath2020} found that under domain shift a separate calibrator raises coverage at 80\% accuracy from 48.2\% to 56.1\%. Saerens et al. \citep{saerens2002} estimate the prior and posteriors jointly with an unlabeled EM method. These methods assume that $p(x \mid y)$ stays fixed; our NQ transfer corresponds to the setting in which the prior and the conditional distribution shift together \citep{garg2023rlsbench}. For statistical and methodological rigor, we follow paired bootstrap testing \citep{bergkirkpatrick2012}, Holm correction \citep{holm1979simple}, pre-registration \citep{vanmiltenburg2021preregistering}, and metrological standards that treat repeatability and reproducibility as quantified precision under explicit measurement conditions \citep{belz2022metrological}.
+
+\textbf{Adversarial evaluation, semantic faithfulness, and shortcuts.} Jia and Liang \citep{jia2017} defined AddSent and AddOneSent and showed that a model trained with AddSent collapses again when the position and fake answer change (AddSentMod); Wang and Bansal \citep{wang2018} proposed AddSentDiverse, which inserts the sentence at a random position. AdversarialQA \citep{bartolo2020} was written by humans with a model in the loop. Recent work on certified defenses—such as randomized \texttt{[MASK]} smoothing \citep{zeng2023certified}—provides provable guarantees against word- and character-level perturbations in classification, whereas sentence-level QA distractors are typically tackled via data augmentation. Shortcut learning \citep{geirhos2020shortcut} and the position shortcut in QA \citep{ko2020look} offer a general frame for these findings; similarly, Chaturvedi et al. \citep{chaturvedi2024analyzing} demonstrated via deletion and negation input interventions in QA that transformer encoders and prompted LLMs frequently lack semantic faithfulness, and that targeted intervention-based training mitigates deletion failures without resolving broader unfaithfulness. Tran and Kretchmar \citep{tran2024towards} respond to the fragility of models trained with unanswerable questions with a new loss and synthetic answers inserted at random positions in the context, and attribute the adversarial robustness to the synthetic answers rather than the loss. We likewise change the training data and the decision layer, and measure the robustness gain together with abstention on unanswerable controls whose gold sentence has been deleted.
+
+\section{Method}\label{sec:3}
+
+Figure~\ref{fig:1} summarizes the overall pipeline. The guiding principle is that the decision parameters never see the labels of the official dev set at any stage.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/sekil1_deney_hatti_en.png}
+\caption{Experimental pipeline: data splits, training, ensembling, and leakage-free decision rules. The dashed path shows configurations C1--C3 and C5, which use no augmentation. The decision parameters in the highlighted box never see dev labels.}
+\label{fig:1}
+\end{figure}
+
+\subsection{Task, backbone, and verifier head}
+
+Each example is a triple x = (q, c, A); for unanswerable questions, A is empty and y = 1. The system returns a span from c or abstains by returning the empty string. The question and context are split into windows (W(x)) of at most 384 tokens overlapping by 128 tokens; $a_{w}$ = 1 if the gold answer lies entirely within the window. The backbones are bert-base-uncased, roberta-base, DeBERTaV3-base and DeBERTaV3-large. The basic decision statistic d is the difference between the null score and the best span score; a positive d counts as evidence for abstention. The joint verifier head (C3), $g_{\phi}$, is a two-layer network on the first-token representation and encodes whether the answer is fully contained in the window:
+
+\[
+\adjustbox{max width=\columnwidth}{$\displaystyle 
+\begin{gathered}
+d(x) = \min_{w} \left( S^{w}_{0} + E^{w}_{0} \right) - \max_{w} \max_{(i,j) \in \mathcal{C}_w} \left( S^{w}_i + E^{w}_j \right) \\
+v(x) = \max_{w \in W(x)} g_{\phi}(h^{w}_{0})
+\end{gathered}
+$}
+\]
+
+\[
+\adjustbox{max width=\columnwidth}{$\displaystyle 
+\begin{aligned}
+\mathcal{L}(\theta,\phi) &= \tfrac{1}{2}\left[ \mathrm{CE}(S, i^{*}) + \mathrm{CE}(E, j^{*}) \right] \\
+&\quad + \lambda \, \mathrm{BCE}\left( \sigma(u_w), a_w \right)
+\end{aligned}
+$}
+\]
+
+With $\lambda$ = 0, the model is equivalent to the standard Hugging Face QA fine-tuning baseline; in the main experiments, $\lambda$ = 0.5.
+
+\subsection{Abstention decision and calibration}
+
+The official SQuAD 2.0 F1 counts only the empty prediction as correct for unanswerable questions. Let p = P(y = 1 | x), and let f be the expected F1 of the returned span if the question is answerable; the rule that maximizes expected F1 is:
+
+\[
+\adjustbox{max width=\columnwidth}{$\displaystyle 
+\begin{gathered}
+\mathrm{F1} = (1-\pi)\,\mathrm{F1}_{\mathrm{HasAns}} + \pi\,\mathrm{Acc}_{\mathrm{NoAns}} \\
+\text{abstain} \iff p(x) > \frac{f(x)}{1 + f(x)}
+\end{gathered}
+$}
+\]
+
+Since f $\le$ 1, the optimal probability threshold is at most 0.5; when the prior $\pi$ changes, the threshold moves too. All rules abstain when r(x) > $\tau$ and differ only in which data r and $\tau$ are determined from. \textbf{Default} is the behavior of the standard baseline (r = d, $\tau$ = 0). \textbf{Tuned} selects $\tau$ to maximize F1 on the article-disjoint holdout H. \textbf{Platt} maps d to a probability by L2-penalized univariate logistic regression on the holdout \citep{guo2017}. \textbf{platt+ls} adapts the Platt probabilities to the target prior without labels, using the binary logit form of the EM method of Saerens et al. \citep{saerens2002}, and abstains when the adapted logit exceeds zero:
+
+\[
+\adjustbox{max width=\columnwidth}{$\displaystyle 
+\begin{gathered}
+p(x) = \sigma(z(x)) \\
+z(x) = \alpha\, d(x) + \beta \\
+\hat{\pi}_t^{(k+1)} = \frac{1}{|V|} \sum_{x \in V} \sigma\Big( z(x) - \mathrm{logit}(\pi_s) + \mathrm{logit}(\hat{\pi}_t^{(k)}) \Big)
+\end{gathered}
+$}
+\]
+
+The rule is transductive, i.e., it sees the inputs of the target set without labels; the 0.5 threshold corresponds to the special case f = 1. \textbf{Verifier fusion (verifier)} combines d and v by bivariate logistic regression on the holdout (z\_\allowbreak{}fus = $w_{1}$d + $w_{2}$v + b); verifier+ls applies prior adaptation to this logit. \textbf{Oracle} selects $\tau$ directly on dev; it corresponds to the reporting practice of \citep{rajpurkar2018,devlin2019,zhang2021,hu2019} and is an optimistic upper bound, not a method. Derivations and distractor-aware calibration (advcal) are in S1 §3.2–3.3.
+
+\subsection{Augmentation, verifier, and revision arms}
+
+Augmentation is applied only to the training split. \textbf{C4 (easy)} inserts a real sentence from another article into 25\% of the answerable examples and paraphrases 25\% of the questions by back-translation. \textbf{C6 (hard distractor)} is exploratory, because it was designed after C4's failure was seen, and follows the logic of AddSentDiverse \citep{wang2018}: entities in the question are replaced by other values of the same type, a declarative sentence containing a fake answer of the same type is generated and inserted at a random sentence boundary (14,529 examples from 20,599 candidates; no human correction). \textbf{C7} adds, for each hard example, an unanswerable twin in which the sentences containing the gold answer are deleted and the distractor is kept (12,729 twins; 150,499 examples). \textbf{C5} combines the C2 reader with a verifier trained with a separate encoder (exploratory). \textbf{Ensembles} (E1–E6) average the logits of three runs.
+
+The second-round arms change a single variable: \textbf{C3+dup} isolates data quantity, \textbf{C6-end} (distractor always at the end) positional diversity, and \textbf{C6-type} (fake answer of the opposite class) the answer type; because C6-type also redraws the perturbation values and positions, it does not fully isolate the type. \textbf{R00, R25, R50} fix the size at 150,499 and set the twin ratio to r = 0, 0.25, 0.5 (r = 1 is C7); the unanswerable rate in training changes together with r. \textbf{N3, N6, N7, N5} apply the C3, C6, C7 and R50 recipes from scratch to NQ training data. \textbf{LLM-Z} is Qwen2.5-7B-Instruct \citep{qwen2024qwen25}: it is loaded in 4-bit NF4, decodes greedily and abstains by outputting \texttt{unanswerable} (there is no threshold); \textbf{LLM-F} is the three-shot prompt. Table~\\ref{tab:1} summarizes the configurations; details are in S1 §3.3–3.6.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}Xr>{\raggedright\arraybackslash}X}
+\toprule
+Code & Backbone & Verifier / training data & Seeds & Design \\
+\midrule
+C0, C1, C2 & BERT-, RoBERTa-, DeBERTaV3-base & no verifier, no augmentation & \mbox{1, 3, 3} & planned \\
+C3; C4 & DeBERTaV3-base & joint head ($\lambda$ = 0.5); C3 + easy augmentation & \mbox{3} & planned \\
+L1 & DeBERTaV3-large & same as C3 & \mbox{1} & planned \\
+E1–E6 & same as C1–C6 & logit average of three runs & \mbox{–} & E1–E4 planned, E5–E6 exploratory \\
+C5 & DeBERTaV3-base $\times$2 & C2 reader + external verifier & \mbox{3} & exploratory \\
+C6 & DeBERTaV3-base & C3 + hard distractor & \mbox{3} & exploratory \\
+C3\_r, C6\_r; C7 & DeBERTaV3-base & retraining; C6 + unanswerable twin & \mbox{3} & pre-registered (2026-10-10) \\
+C3+dup, C6-end, C6-type & DeBERTaV3-base & mechanism ablations & \mbox{3} & pre-registered (2026-10-18) \\
+R00, R25, R50 & DeBERTaV3-base & twin ratio r = 0, 0.25, 0.5 & \mbox{3} & pre-registered (2026-10-18) \\
+C3-large, C6-large & DeBERTaV3-large & same as C3, C6 & \mbox{3} & pre-registered (2026-10-18) \\
+C2, C3, C6, C7 & same as C2, C3, C6, C7 & seeds 45–46 & \mbox{+2} & pre-registered (2026-10-18) \\
+N3, N6, N7, N5 & DeBERTaV3-base & NQ training data; C3, C6, C7, R50 recipe & \mbox{3} & pre-registered (2026-10-27) \\
+LLM-Z, LLM-F & Qwen2.5-7B-Instruct, 4-bit & zero- / three-shot prompt & \mbox{1} & pre-registered (2026-10-27) \\
+\bottomrule
+\end{tabularx}}
+\caption{Configurations and design time (exploratory: after the first results; pre-registration dates in parentheses). Isolated comparisons: backbone C1 $\rightarrow$ C2, verifier C2 $\rightarrow$ C3, easy augmentation C3 $\rightarrow$ C4, external verifier C2 $\rightarrow$ C5, hard augmentation C3 $\rightarrow$ C6.}
+\label{tab:1}
+\end{table}
+
+\section{Experimental Setup}\label{sec:4}
+
+For details, the main text refers to Supplementary Material S1 (the extended version of the paper): ``Table S1.n'' denotes table n of S1, and ``S1 §n.m'' denotes Section n.m of S1.
+
+\subsection{Data, splits, and training}
+
+Because the test set is hidden, results are reported on dev. Of the 442 articles in the training set, 22 are set aside with seed 13 as an article-disjoint holdout and used only for the threshold, Platt, fusion and source-prior parameters (Table~\\ref{tab:2}). The adversarial sets are derived from SQuAD 1.1 dev examples, so all their questions are answerable \citep{jia2017}. The NQ dev \citep{kwiatkowski2019natural} and training sets were converted to the SQuAD 2.0 format with rules fixed before any model output was seen (S1 §4.4–4.5); the NQ training prior is 16.63 points higher than the target (derived).
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xrr>{\raggedright\arraybackslash}X}
+\toprule
+Split & Questions & Unanswerable & Use \\
+\midrule
+train\_main (training, 420 articles) & \mbox{123,241} & \mbox{33.14\%} & training, augmentation source \\
+holdout (training, 22 articles) & \mbox{7,078} & \mbox{37.51\%} & threshold, calibration, source prior \\
+validation (official dev, 35 articles) & \mbox{11,873} & \mbox{50.07\%} & reporting only (except oracle) \\
+AddSent / AddOneSent \citep{jia2017} & \mbox{3,560 / 1,787} & \mbox{0} & robustness \\
+dev2000 (dev, class-stratified) & \mbox{2,000} & \mbox{1,001} & LLM–encoder (H13c) \\
+nq\_train\_main / nq\_holdout & \mbox{76,090 / 3,910} & \mbox{65.14\% / 64.12\%} & training and rule of the N arms \\
+NQ-clean (NQ target test) & \mbox{3,746} & \mbox{48.51\%} & H12, H13d, H14d \\
+NQ-D (816 groups) / NQ-T3b & \mbox{1,632 / 677} & \mbox{0 / 677} & H14a–H14e \\
+\bottomrule
+\end{tabularx}}
+\caption{Data splits and their purposes (details: Table S1.2). Question counts for AddSent and AddOneSent are taken from the released data files.}
+\label{tab:2}
+\end{table}
+
+All models are trained with AdamW for 2 epochs; the effective batch size is 32, and the learning rate is 3e-5 for the base models and 1e-5 for DeBERTaV3-large. No hyperparameter search and no dev-based model selection are performed; the seeds are 42, 43 and 44 (in B1 also 45 and 46; details: S1 §4.2).
+
+\subsection{Evaluation and statistics}
+
+EM and F1 are computed with the official SQuAD 2.0 normalization; we also report NoAns accuracy, the abstention rate, the estimated prior and ECE with 15 equal-width bins. Adversarial F1 follows the protocol of Jia and Liang \citep{jia2017}: for each original question, the worst F1 over the original and its variants is taken and averaged; the rule is learned on the holdout (fusion if $\lambda$ > 0, platt otherwise).
+
+The out-of-family sets are built deterministically. T1 moves the AddSent distractor to the paragraph start (3,560 questions); T2 is the AdversarialQA \citep{bartolo2020} validation splits (3,000 questions). In T3b, the gold sentence is deleted from the variants and the distractor is kept (2,243 questions); T3a applies the same deletion to the originals (838). The second-round sets T4 (antonym, 494), T5 (AddAny-like string, 1,986), T6 (back-translated paraphrased question, 2,889) and T7 (two human-approved distractors, 698) are derived from the AddSent originals; T4b, T5b and T7b (209 / 835 / 310) are their gold-deleted controls. NQ-D and NQ-T3b are built on the NQ target test similarly to the training generator. On the unanswerable controls, the correct behavior is to abstain.
+
+Differences are tested with a paired bootstrap \citep{bergkirkpatrick2012}; all systems share the same index matrix generated with seed 0. The first round uses 1,000 resamples and uncorrected 95\% CIs; later rounds use 2,000 resamples, a one-sided p against the margin $\delta$, and Holm correction \citep{holm1979simple} within each family, separately for each seed (by definition, no correction is applied in A1 and B3). A hypothesis is supported if the same-seed arm pairs meet the criterion in all three of three seeds (3/3; 5/5 in B1). For threshold uncertainty, a nested bootstrap is applied: the holdout is resampled 500 times, tuned, Platt and EM are refitted each time, and each fit is evaluated on 500 dev resamples.
+
+\subsection{Three pre-registration rounds}
+
+\textbf{First round (2026-10-10).} The ADT pre-registration was written before any new result was seen; the unit is same-seed C3\_\allowbreak{}r $\rightarrow$ C6\_\allowbreak{}r pairs, retrained with their weights saved. H1 predicts superiority on T1 (CI lower > 0), H2 non-inferiority in T2 F1 (CI lower > $-$1.0) and H3 non-inferiority in T3b abstention (CI lower > $-$5). The C7 pre-registration has the same date but was written after the ADT seed-42 result was seen; its hypotheses (H4a–H4d) were fixed before the seed-43–44 ADT results and all C7 results.
+
+\textbf{Second round (2026-10-18).} The SHA-256 hash was stored before the experiment queue started. Families: A1 controlled prior shift (H5; dev is class-conditionally resampled at levels $\pi_{t}$ $\in$ \{0.1, \ldots{}, 0.9\}), A2 out-of-family attacks (H6–H7), A3 mechanism (H8), A4 twin ratio (H9), B1 seeds (H10), B2 scale (H11), B3 transfer to NQ without retraining (H12). Two implementation deviations found later did not change the decisions (S1 §4.4).
+
+\textbf{Third round (2026-10-27).} The SHA-256 hash was stored before the first task output. Family C1 tests the LLM comparison (H13a–c; H13d descriptive), family C2 training on NQ (H14a–e); five deviation notes did not change the hypothesis texts or thresholds; however, Deviation 5 (including the two-component reading of H14e) was written after all results, and the decision is insensitive to this reading (the T3b component is met in no seed even without correction). When Deviations 2 and 3 were written, LLM-Z's task output was on disk. Because 2,171/3,746 NQ test questions come from pages that also occur in training, family C2 is recomputed, without pre-registration, on a page-disjoint subset of 1,575 questions (S1 §4.5).
+
+\section{Results}\label{sec:5}
+
+Clean results are taken from the official dev set (11,873 questions). Single-run results are given as the mean $\pm$ standard deviation (SD) over three seeds; ensembles and L1 are single values. A difference is considered significant when the paired-bootstrap CI excludes zero.
+
+\subsection{Clean performance and ensembling}
+
+Almost all of the clean-performance gain comes from the backbone (Table~\\ref{tab:3}): moving from RoBERTa to DeBERTaV3 with the same seed and the tuned rule gains +5.35 F1 (CI [4.77, 5.97]). Under the leakage-free rules, C2, C3 and C4 fall within 88.22–88.60, on the order of the seed SD; we do not rank these three configurations. Easy augmentation does not improve clean F1 (C3 $\rightarrow$ C4 single run +0.34, CI [$-$0.06, 0.74]). On clean F1, ensembling is the only component after the backbone with a demonstrated significant contribution; both tests against the s42 single run are significant (C2 s42 platt+ls $\rightarrow$ E2 +0.66 [0.39, 0.95]; C3 s42 verifier $\rightarrow$ E3 +0.99 [0.68, 1.29]); the cost is three times the training time. C2 default (88.45) matches the published DeBERTaV3-base value (88.4) \citep{he2023}.
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xrrrrr}
+\toprule
+Configuration & default & tuned & platt+ls & verifier & oracle \\
+\midrule
+C0 BERT-base & \mbox{73.57} & \mbox{73.35} & \mbox{73.92} & \mbox{–} & \mbox{74.56} \\
+C1 RoBERTa-base & \mbox{82.89 $\pm$ 0.12} & \mbox{83.15 $\pm$ 0.21} & \mbox{82.95 $\pm$ 0.06} & \mbox{–} & \mbox{83.51 $\pm$ 0.08} \\
+C2 DeBERTaV3-base & \mbox{88.45 $\pm$ 0.32} & \mbox{88.44 $\pm$ 0.19} & \mbox{88.57 $\pm$ 0.27} & \mbox{–} & \mbox{88.87 $\pm$ 0.10} \\
+C3 + verifier & \mbox{88.41 $\pm$ 0.21} & \mbox{88.57 $\pm$ 0.27} & \mbox{88.57 $\pm$ 0.16} & \mbox{88.60 $\pm$ 0.25} & \mbox{88.92 $\pm$ 0.17} \\
+C4 + easy augmentation & \mbox{88.22 $\pm$ 0.11} & \mbox{88.56 $\pm$ 0.26} & \mbox{88.43 $\pm$ 0.07} & \mbox{88.57 $\pm$ 0.11} & \mbox{88.75 $\pm$ 0.10} \\
+C5 C2 + external verifier & \mbox{88.45 $\pm$ 0.32} & \mbox{88.44 $\pm$ 0.19} & \mbox{88.57 $\pm$ 0.27} & \mbox{88.56 $\pm$ 0.06} & \mbox{88.87 $\pm$ 0.10} \\
+C6 + hard augmentation & \mbox{88.52 $\pm$ 0.07} & \mbox{88.64 $\pm$ 0.19} & \mbox{88.64 $\pm$ 0.19} & \mbox{88.55 $\pm$ 0.11} & \mbox{88.88 $\pm$ 0.06} \\
+L1 DeBERTaV3-large & \mbox{91.22} & \mbox{91.22} & \mbox{91.21} & \mbox{90.80} & \mbox{91.65} \\
+E2 (C2) & \mbox{88.78} & \mbox{89.18} & \mbox{88.96} & \mbox{–} & \mbox{89.31} \\
+E3 (C3) & \mbox{88.98} & \mbox{88.76} & \mbox{89.12} & \mbox{89.32} & \mbox{89.39} \\
+E6 (C6) & \mbox{89.04} & \mbox{89.12} & \mbox{89.09} & \mbox{88.98} & \mbox{89.21} \\
+\bottomrule
+\end{tabularx}}
+\caption{Dev F1 (seed mean $\pm$ SD; C0 and L1 single seed; E: ensemble built by averaging the logits of three seeds). Oracle selects the threshold on dev and is an optimistic upper bound. All ensembles: Table S1.3.}
+\label{tab:3}
+\end{table}
+
+\subsection{Leakage-free decision rules and calibration (RQ1, RQ2)}
+
+Our answer to RQ1 is an inconsistent gain for the raw threshold and, for the calibrated rule, a small loss-free gain that is significant in only 4 of 14 runs once threshold uncertainty is taken into account (Table~\\ref{tab:4}). The raw threshold selected on the holdout (tuned) gives a significant gain in 7 and a significant loss in 2 of the 14 planned single runs; the pre-fixed platt+ls gives a significant gain in 8 runs and a significant loss in none. When the uncertainty of threshold estimation is also taken into account, the picture weakens markedly: in the nested bootstrap, the counts are 2/0 for tuned and 4/0 for platt+ls. The intervals of tuned widen much more; this is consistent with the interpretation that the calibrated rule is more robust to threshold uncertainty than the raw threshold (not tested directly).
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xrrrrrr}
+\toprule
+Configuration (runs) & $\Delta$ tuned & \makecell[r]{$\Delta$ \\ platt+ls} & \makecell[r]{Gains/losses \\ tuned} & \makecell[r]{Gains/losses \\ platt+ls} & \makecell[r]{$\hat{\pi}_{t}$ \\ (\%)} & \makecell[r]{ECE platt \\ $\rightarrow$ platt+ls} \\
+\midrule
+C0 BERT-base (1) & \mbox{$-$0.22} & \mbox{+0.35} & \mbox{0 / 1} & \mbox{1 / 0} & \mbox{46.03} & \mbox{8.68 $\rightarrow$ 4.12} \\
+C1 RoBERTa-base (3) & \mbox{+0.26} & \mbox{+0.06} & \mbox{3 / 0} & \mbox{2 / 0} & \mbox{47.06} & \mbox{6.36 $\rightarrow$ 3.07} \\
+C2 DeBERTaV3-base (3) & \mbox{$-$0.01} & \mbox{+0.12} & \mbox{1 / 1} & \mbox{1 / 0} & \mbox{48.22} & \mbox{4.33 $\rightarrow$ 2.02} \\
+C3 + verifier (3) & \mbox{+0.16} & \mbox{+0.16} & \mbox{1 / 0} & \mbox{2 / 0} & \mbox{48.26} & \mbox{4.27 $\rightarrow$ 2.00} \\
+C4 + easy augmentation (3) & \mbox{+0.34} & \mbox{+0.21} & \mbox{2 / 0} & \mbox{2 / 0} & \mbox{48.46} & \mbox{4.12 $\rightarrow$ 1.85} \\
+L1 DeBERTaV3-large (1) & \mbox{+0.01} & \mbox{$-$0.01} & \mbox{0 / 0} & \mbox{0 / 0} & \mbox{48.81} & \mbox{3.21 $\rightarrow$ 1.35} \\
+Total, 1,000 resamples (14) & \mbox{–} & \mbox{–} & \mbox{7 / 2} & \mbox{8 / 0} & \mbox{–} & \mbox{–} \\
+Total, nested bootstrap (14) & \mbox{–} & \mbox{–} & \mbox{2 / 0} & \mbox{4 / 0} & \mbox{–} & \mbox{–} \\
+\bottomrule
+\end{tabularx}}
+\caption{Decision rules and calibration (seed mean; $\Delta$s are F1 relative to default). Gains/losses: number of significant gains and significant losses per run. $\hat{\pi}_{t}$: target unanswerable rate estimated by platt+ls without labels (true 50.07\%; holdout 37.51\%). SDs and oracle gap: Table S1.4.}
+\label{tab:4}
+\end{table}
+
+The losses of tuned do not appear randomly distributed: of the three runs with a positive threshold, two give significant losses (C0: $\tau$ = 0.41; C2 s44: $\tau$ = 0.97). A positive threshold means less abstention; in all twelve of the twelve cases reported in detail, tuned abstention is lower than oracle abstention, a direction consistent with prior shift. For C0–C4, platt+ls closes 10–40\% of the oracle gap; a gap of 0.30–0.64 F1 to the oracle remains.
+
+On RQ2, Saerens EM closes 67.8–90.0\% of the 12.56-point prior gap without seeing labels. The estimate is stable across seeds (C2 SD 0.04 points) but systematically low: even in the best case (L1), it falls 1.26 points short of the true rate. Prior adaptation roughly halves ECE on dev in all configurations (largely insensitive to the bin choice; under the $\pi_{t}$ = 0.3 shift close to the source prior, however, it slightly increases ECE in six of six runs, S1 §5.7); the F1 effect, however, is on the order of the SD. On dev, the main contribution of adaptation appears to be reliability, not mean F1.
+
+\subsection{Verifiers (RQ3)}
+
+For RQ3, the right baseline is not default but the rules that tune a threshold on d alone (Table~\\ref{tab:5}). Our answer is negative. The verifier rule significantly beats default in four of the six C3 and C4 runs, but the same gain is obtained by tuning a threshold on d alone. At the ensemble level, the outcome depends on the comparison rule: E3 verifier is significant against E2 platt+ls but not against E2 tuned. On the large backbone, fusion gives a significant loss relative to default; it picks less abstention (46.32\% vs. 47.97\%). The external verifier (C5) does not improve clean F1 either: none of the nine single-run comparisons gives a significant gain, and one gives a significant loss; at the ensemble level, E5 trails E3 by 0.58 F1. In none of the seven verifier runs is the AURC of the fusion score lower than that of $-$d alone (no uncertainty computed). The backbone effect (+5.35) is an order of magnitude larger than the verifier's most optimistic contribution (+0.36).
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabular}{ll}
+\toprule
+Comparison (A $\rightarrow$ B) & Difference [95\% CI] \\
+\midrule
+C3 s42: default $\rightarrow$ platt+ls (d only) & +0.25 [0.09, 0.42] \\
+C3 s42: default $\rightarrow$ verifier & +0.16 [0.02, 0.30] \\
+C3 seed mean: platt+ls $\rightarrow$ verifier & +0.03 (SD 0.16 and 0.25) \\
+E2 tuned $\rightarrow$ E3 verifier & +0.14 [$-$0.10, 0.39] \\
+E2 platt+ls $\rightarrow$ E3 verifier & +0.36 [0.12, 0.61] \\
+L1: default $\rightarrow$ verifier & \textbf{$-$0.42 [$-$0.63, $-$0.20]} \\
+C2 platt+ls $\rightarrow$ C5 verifier (s42 / s43 / s44) & +0.21 / $-$0.03 / $-$0.21 (all CIs include 0) \\
+C2 s44 platt+ls $\rightarrow$ C5 verifier+ls & \textbf{$-$0.32 [$-$0.61, $-$0.07]} \\
+E3 verifier $\rightarrow$ E5 verifier & \textbf{$-$0.58 [$-$0.88, $-$0.27]} \\
+C1 s42 tuned $\rightarrow$ C2 s42 tuned (backbone) & +5.35 [4.77, 5.97] \\
+\bottomrule
+\end{tabular}}
+\caption{Verifier comparisons (F1 difference, B $-$ A; paired-bootstrap 95\% CI in brackets). Bold values indicate significant degradation. Full list: Table S1.5.}
+\label{tab:5}
+\end{table}
+
+\subsection{Adversarial robustness and hard distractors (RQ4)}
+
+All questions in AddSent and AddOneSent are answerable, so every abstention is an error (Table~\\ref{tab:6}). The DeBERTaV3 backbone improves robustness, but for the planned DeBERTaV3-base configurations (C2–C4), abstention is the dominant source of loss: the gap between always-answer F1 and F1 with abstention is 20.03–21.49 F1, and abstention rises by a factor of 5.9–6.9 from originals to variants (Figure~\\ref{fig:2}). RoBERTa-base beats BERT-base by 10.97 points in always-answer F1, but because it abstains on 41.81\% of the variants, its F1 with abstention is at the same level.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabular}{lrrrrr}
+\toprule
+Configuration & AddSent F1 & \makecell[r]{Always-answer \\ F1} & \makecell[r]{Abst., \\ original} & \makecell[r]{Abst., \\ variant} & \makecell[r]{AddOneSent \\ F1} \\
+\midrule
+C0 BERT-base & \mbox{49.53} & \mbox{59.98} & \mbox{10.10} & \mbox{23.48} & \mbox{57.95} \\
+C1 RoBERTa-base & \mbox{49.37 $\pm$ 0.60} & \mbox{70.95} & \mbox{8.53} & \mbox{41.81} & \mbox{57.40} \\
+C2 DeBERTaV3-base & \mbox{60.92 $\pm$ 2.88} & \mbox{80.95} & \mbox{4.67} & \mbox{32.07} & \mbox{68.13} \\
+C3 + verifier & \mbox{57.98 $\pm$ 2.48} & \mbox{79.47} & \mbox{5.23} & \mbox{34.45} & \mbox{65.88} \\
+C4 + easy augmentation & \mbox{60.50 $\pm$ 1.97} & \mbox{80.84} & \mbox{5.27} & \mbox{31.28} & \mbox{68.37} \\
+C5 C2 + external verifier & \mbox{57.81 $\pm$ 1.16} & \mbox{80.95} & \mbox{4.13} & \mbox{34.08} & \mbox{65.64} \\
+C6 + hard augmentation & \mbox{82.43 $\pm$ 1.27} & \mbox{89.62} & \mbox{4.40} & \mbox{7.59} & \mbox{85.72} \\
+E6 ensemble & \mbox{83.48} & \mbox{90.54} & \mbox{–} & \mbox{7.23} & \mbox{86.67} \\
+L1 DeBERTaV3-large & \mbox{66.58} & \mbox{79.66} & \mbox{3.30} & \mbox{25.47} & \mbox{73.43} \\
+\bottomrule
+\end{tabular}}
+\caption{Adversarial results (seed mean; $\pm$ only for AddSent F1; C0 and L1 single seed; E6 ensemble). Always-answer: F1 with abstention disabled; abstention columns are in percent. Paired differences: Table S1.6.}
+\label{tab:6}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/sekil2_cekimserlik_en.png}
+\caption{Abstention rates on original and variant questions in AddSent (decision rule fitted on the holdout).}
+\label{fig:2}
+\end{figure}
+
+The effect of easy augmentation (C4) cannot be separated from seed noise: it beats C3 by +2.52 F1 and trails C2 by 0.42 F1, both within the seed SD (1.97–2.88). The seed ensemble gives no consistent robustness gain; scale improves the picture but does not remove the weakness (L1 abstains on 25.47\% of the variants). The external verifier degrades robustness: the C2 $\rightarrow$ C5 difference on AddSent is $-$1.99, $-$2.19 and $-$5.16, significant in all three of three seeds on both AddSent and AddOneSent. Because the two configurations share the same span predictions, the loss comes entirely from the decision layer.
+
+Exploratory hard augmentation (C6) gives the largest gain. The C3 $\rightarrow$ C6 difference ranges from +20.60 to +26.86 on AddSent and from +16.72 to +21.40 on AddOneSent; the smallest lower bound of the six CIs is +14.28. Always-answer F1 rises from 79.47 to 89.62, and variant abstention falls from 34.45\% to 7.59\%; about 42\% of the gain can be attributed to span selection and 58\% to the abstention decision (derived). F1 on the original questions appears preserved (C6 90.39 $\pm$ 0.23, C3 90.00 $\pm$ 0.83), and distractor-aware calibration rules add nothing further (S1 §5.4). Because the generator was designed with knowledge of AddSent's published logic \citep{jia2017}, this finding on its own should be read as robustness against the same attack family.
+
+\subsection{Summary of the pre-registered hypotheses}
+
+All hypothesis decisions of the three pre-registration rounds are collected in Table~\\ref{tab:7}; the following subsections interpret them. The hypotheses not supported are H2, H3, H4b, H4d, H5a, H8c, H9b, H10c, H11c, H12a, H14d and H14e. None of the first-round decisions changes under 2,000 resamples and Holm correction.
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xllll}
+\toprule
+Hypothesis: comparison and criterion & s42 & s43 & s44 & Decision \\
+\midrule
+H1: T1 adv F1 (lower > 0) & +22.94 & +30.69 & +26.03 & Yes (3/3) \\
+H2: T2 F1 (lower > $-$1.0) & +0.49 & +1.11 & \textbf{$-$1.72} & No (2/3) \\
+H3: T3b abstention (lower > $-$5) & \textbf{$-$23.09} & \textbf{$-$27.95} & \textbf{$-$16.90} & No (0/3) \\
+H4a: T3b abst., C3 $\rightarrow$ C7 (lower > $-$5) & +4.55 & +4.15 & +3.12 & Yes (3/3) \\
+H4b-i: AddSent, C3 $\rightarrow$ C7 (lower > 0) & +16.68 & +19.59 & +22.19 & Yes (3/3) \\
+H4b-ii: AddSent, C6 $\rightarrow$ C7 (lower > $-$3) & \textbf{$-$3.33} & \textbf{$-$4.09} & \textbf{$-$2.53} & No (0/3); H4b no \\
+H4c: T1, C3 $\rightarrow$ C7 (lower > 0) & +19.58 & +24.71 & +24.01 & Yes (3/3) \\
+H4d: dev F1, C3 $\rightarrow$ C7 (lower > $-$0.5) & +0.43 & \textbf{$-$0.21} & \textbf{$-$0.20} & No (1/3) \\
+H5a: shift, platt+ls $-$ tuned, p2.5 > 0 at 5 distant levels & – & – & – & No (28/30) \\
+H5b: shift, EM prior error < shift magnitude & – & – & – & Yes (6/6) \\
+H6a: T4 F1, C3 $\rightarrow$ C6 (lower > 0) & +52.57 & +54.88 & +56.32 & Yes (3/3) \\
+H6b: T5 F1, C3 $\rightarrow$ C6 (lower > 0) & +6.71 & +8.75 & +7.14 & Yes (3/3) \\
+H6c: T6 F1, C3 $\rightarrow$ C6 (lower > 0) & +19.47 & +23.15 & +20.12 & Yes (3/3) \\
+H6d: T7 F1, C3 $\rightarrow$ C6 (lower > 0) & +24.37 & +28.12 & +26.41 & Yes (3/3) \\
+H6e: T4b abst., C3 $\rightarrow$ C6 (upper < 0; bias) & $-$28.71 & $-$33.97 & $-$32.54 & Yes (3/3) \\
+H6e: T7b abst., C3 $\rightarrow$ C6 (upper < 0; bias) & $-$17.10 & $-$14.19 & $-$11.61 & Yes (3/3) \\
+H7a: T4b abst., C3 $\rightarrow$ C7 (lower > $-$5) & +9.09 & +11.48 & +8.13 & Yes (3/3) \\
+H7b: T5b abst., C3 $\rightarrow$ C7 (lower > $-$5) & +34.73 & +35.81 & +31.50 & Yes (3/3) \\
+H7c: T7b abst., C3 $\rightarrow$ C7 (lower > $-$5) & $-$0.65 & $-$0.32 & $-$0.32 & Yes (3/3) \\
+H8a: AddSent, C3+dup $\rightarrow$ C6 (lower > 0) & +18.95 & +23.19 & +22.53 & Yes (3/3) \\
+H8b: T1, C6-end $\rightarrow$ C6 (lower > 0) & +18.37 & +17.98 & +27.64 & Yes (3/3) \\
+H8c: AddSent, C6-type $\rightarrow$ C6 (lower > 0) & \textbf{+1.08} & +2.55 & +2.73 & No (2/3) \\
+H8d: AddSent, C3+dup $\rightarrow$ C6-end (lower > 0) & +21.20 & +25.87 & +21.83 & Yes (3/3) \\
+H9a: T3b abst., R00 $\rightarrow$ C7 (lower > 0) & +18.99 & +13.51 & +25.10 & Yes (3/3) \\
+H9b: AddSent, R00 $\rightarrow$ C7 (upper < 0) & $-$3.25 & \textbf{$-$0.47} & $-$2.44 & No (2/3) \\
+H9d-i (r = 0.5): T3b abst., C7 $\rightarrow$ R50 (lower > $-$5) & $-$2.72 & $-$1.87 & $-$0.58 & Yes (3/3) \\
+H9d-ii (r = 0.5): AddSent, R00 $\rightarrow$ R50 (lower > $-$3) & $-$0.77 & +1.65 & $-$1.18 & Yes (3/3); H9d yes \\
+H10a: AddSent, C3 $\rightarrow$ C6; s45/s46: +23.63 / +19.84 & – & – & – & Yes (5/5) \\
+H10b: T3b abst., C3 $\rightarrow$ C6; s45/s46: $-$22.16 / $-$18.95 & – & – & – & Yes (5/5) \\
+H10c: AddSent, C6 $\rightarrow$ C7 (lower > $-$3); s45/s46: $-$1.12 / $-$0.40 & \textbf{$-$3.33} & \textbf{$-$4.09} & \textbf{$-$2.53} & No (2/5) \\
+H11a: AddSent, C3-large $\rightarrow$ C6-large (lower > 0) & +23.66 & +23.48 & +20.69 & Yes (3/3) \\
+H11b: T3b abst., C3-large $\rightarrow$ C6-large (upper < 0) & $-$17.52 & $-$21.89 & $-$27.11 & Yes (3/3) \\
+H11c: dev F1, C3-large $\rightarrow$ C6-large (lower > $-$0.5) & +0.19 & \textbf{$-$0.45} & \textbf{$-$0.36} & No (1/3) \\
+H12a: NQ, platt+ls $-$ tuned, C2\_r and C3\_r (lower > $-$0.5) & – & – & – & No (2/6) \\
+H12b: NQ, EM prior error < shift magnitude & – & – & – & Yes (6/6) \\
+H13a: AddSent, C6 $\rightarrow$ LLM-Z (upper < 0) & $-$17.82 & $-$17.89 & $-$18.48 & Yes (3/3) \\
+H13b: T3b abst., C3 $\rightarrow$ LLM-Z (upper < 0) & $-$10.03 & $-$10.74 & $-$10.52 & Yes (3/3) \\
+H13c: dev2000 F1, C2 $\rightarrow$ LLM-Z (upper < 0) & $-$11.32 & $-$11.25 & $-$10.90 & Yes (3/3) \\
+H13d: NQ-clean F1, C2 $\rightarrow$ LLM-Z (two-sided) & +1.11 & +1.46 & +1.98 & Descriptive \\
+H14a: NQ-D adv F1, N3 $\rightarrow$ N6 (lower > 0) & +20.82 & +29.87 & +28.76 & Yes (3/3) \\
+H14b: NQ-T3b abst., N3 $\rightarrow$ N6 (upper < 0; bias) & $-$71.20 & $-$79.32 & $-$67.95 & Yes (3/3) \\
+H14c: NQ-T3b abst., N3 $\rightarrow$ N7 (lower > $-$5) & +9.16 & +3.10 & +13.00 & Yes (3/3) \\
+H14d: NQ-clean F1, N3 $\rightarrow$ N6 (lower > $-$0.5) & \textbf{$-$2.19} & +0.51 & +0.66 & No (2/3) \\
+H14e-T3b: NQ-T3b abst., N7 $\rightarrow$ N5 (lower > $-$5) & \textbf{$-$11.67} & \textbf{$-$5.32} & \textbf{$-$8.42} & No (0/3) \\
+H14e-D: NQ-D adv F1, N3 $\rightarrow$ N5 (lower > 0) & +26.40 & +27.30 & +25.61 & Yes (3/3); H14e no \\
+\bottomrule
+\end{tabularx}}
+\caption{Summary of the pre-registered hypotheses (H1–H4: first round, 2026-10-10; H5–H12: second round, 2026-10-18; H13–H14: third round, 2026-10-27; C3\_r $\rightarrow$ C6\_r in H1–H3): same-seed differences (B $-$ A) and decision (Yes/No: met/not met; in parentheses, the number of seeds, runs or cells meeting the criterion); lower/upper: 95\% CI bound criterion. The first round uses 1,000 resamples; later-round decisions are post-Holm. Bold values are seeds that fail the criterion. In B1, seeds 42–44 are the previous round's runs; the independent seed-45/46 values are in the first column. CIs and H12a run values: Tables S1.7–S1.13.}
+\label{tab:7}
+\end{table}
+
+\subsection{Controlled prior shift and transfer to Natural Questions}
+
+Under pure prior shift, the EM prior is estimated at every level with $\pi_{t}$ $\ne$ 0.4 and in all six of six runs with an error smaller than the shift magnitude (H5b; largest error 2.35 points). The advantage of platt+ls over tuned grows with the shift: across six runs, $\Delta$ lies between +4.22 and +6.61 at $\pi_{t}$ = 0.9 and between +0.79 and +2.23 at $\pi_{t}$ = 0.1 (Table~\\ref{tab:8}). At levels 0.3–0.5, close to $\pi_{s}$, $\Delta$ lies between $-$0.31 and +0.57, and the rule cannot be distinguished from tuned. H5a is not met: at $\pi_{t}$ = 0.6, the lower percentiles of two C3 runs fall below zero. In the representative run (C2 s42, $\pi_{t}$ = 0.9), the difference between the estimated and the true prior costs only 0.31 F1, and that between the true prior and the oracle 0.53 F1 (derived; single run); in this run, the remaining gap appears to come more from the decision threshold than from the prior.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabular}{lrrrlr}
+\toprule
+Run, $\pi_{t}$ & tuned & platt+ls & oracle & $\Delta$ [p2.5, p97.5] & \makecell[r]{EM prior \\ error (points)} \\
+\midrule
+C2 s42, 0.1 & \mbox{88.52} & \mbox{90.19} & \mbox{90.36} & +1.68 [1.08, 2.35] & \mbox{0.41} \\
+C2 s42, 0.3 & \mbox{88.51} & \mbox{88.42} & \mbox{88.78} & $-$0.09 [$-$0.63, 0.39] & \mbox{1.27} \\
+C2 s42, 0.5 & \mbox{88.46} & \mbox{88.28} & \mbox{88.88} & $-$0.18 [$-$0.44, 0.06] & \mbox{1.87} \\
+C2 s42, 0.7 & \mbox{88.47} & \mbox{89.97} & \mbox{90.55} & +1.50 [0.98, 2.01] & \mbox{2.20} \\
+C2 s42, 0.9 & \mbox{88.47} & \mbox{93.70} & \mbox{94.54} & +5.22 [4.55, 5.98] & \mbox{2.01} \\
+C3 s43, 0.6 & \mbox{88.88} & \mbox{89.05} & \mbox{89.50} & \textbf{+0.16 [$-$0.08, 0.35]} & \mbox{1.85} \\
+C3 s44, 0.6 & \mbox{88.93} & \mbox{89.13} & \mbox{89.80} & \textbf{+0.20 [$-$0.04, 0.43]} & \mbox{2.14} \\
+\bottomrule
+\end{tabular}}
+\caption{Controlled prior shift (class-conditional resampling of dev; 200 draws $\times$ 4,000 questions; draw-mean F1). $\Delta$ = platt+ls $-$ tuned, with the 2.5th and 97.5th percentiles across draws in brackets; $\pi_{s}$ = 37.51\%. Bold values are cells that fail the H5a criterion. Additional rows: Table S1.9; all levels and runs are in Section S-Q2.2, referenced by S1.}
+\label{tab:8}
+\end{table}
+
+In transfer to Natural Questions without retraining (C2\_\allowbreak{}r and C3\_\allowbreak{}r; 3,746 questions; $\pi_{t}$ = 48.51\%, shift 11.0 points), the picture splits in two. The EM estimate lies in 45.81–49.38\% across the six runs; the prior is estimated without labels even under this domain change (H12b). By contrast, the platt+ls $-$ tuned differences lie between $-$0.44 and +0.27, and the CI lower bound falls below $-$0.5 in four runs (H12a, 2/6); in two runs (C2\_\allowbreak{}r s43 and s44), the difference is an uncorrected significant loss. The diagnosis points to abstention: platt+ls abstains at a rate close to the estimated prior (44.77–49.20\%), whereas the oracle abstention that maximizes F1 on the target lies above the true prior (52.59–56.97\%). By the rule in Section 3.2, this is the expected direction when the expected F1 of the returned spans (f) is low, but f was not measured directly.
+
+\subsection{Out-of-family robustness and answering bias}
+
+\textbf{ADT (first round).} The pre-registered replication check is met: in the retrained pairs, the AddSent difference exceeds +18 F1 in every seed. H1 is met (Table~\\ref{tab:7}): when the distractor is moved to the paragraph start, C6 is again superior; because the initial position was seen in training, however, this does not count as generalization to an unseen position. H2 is not met: on human-written AdversarialQA (T2), C6 is significantly better in seed 43 and significantly worse in seed 44 ($-$1.72 [$-$2.70, $-$0.70]), exceeding the $-$1 margin; the absolute T2 level is low for both models (29.84–33.88 F1). H3 fails far beyond the margin: when the gold sentence is deleted and the distractor kept (T3b), C6 abstains on 61.70–72.54\% and C3 on 88.94–89.66\%. In the distractor-free T3a, differences are small and mixed in sign.
+
+An exploratory count sheds light on the nature of the bias: C6 answers 27.46–38.30\% of the T3b questions, but only 19.32–23.11\% of its answers lie in the distractor; nearly all extra answers come from the remaining sentences of the original paragraph, consistent with an ``ignore the distractor, look for the answer elsewhere'' shortcut (not tested directly). The ``34.0\% inside the distractor'' written for seed 42 in the C7 pre-registration could not be reproduced and was corrected (34.15\% answer rate, 23.11\% distractor share). The descriptive C2\_\allowbreak{}r arm suggests that the ADT pattern does not stem from choosing C3 as the baseline (S1 §5.6).
+
+\textbf{Four new attacks (second round).} H6a–H6d are met: on all four of the four perturbations, C6 beats C3 in every seed, significantly after Holm (Table~\\ref{tab:9}). The largest difference is on T4 (+52.57 to +56.32), but T4's declarative template comes from the C6 generator code, so part of it may be template recognition; T6 and T7, which do not share the template, are cleaner evidence. All new sets are derived from AddSent originals, and on T6 and T7 C6 does not reach its AddSent level. H6e confirms the predicted negative finding: with the gold sentence deleted, C6 abstains 28.71–33.97 points less than C3 on T4b and 11.61–17.10 points less on T7b with human-approved distractors; the bias does not appear specific to C6's own template. H7a–H7c are met: the twins remove the bias on all three controls built differently from the twins. The trade-off also carries over out of family: C7 trails C6 on all four of the four adversarial sets (descriptive). The pattern is consistent with shortcut learning \citep{geirhos2020shortcut}; adversarial augmentation studies \citep{wang2018} report the robustness gain, and this cost on unanswerable controls may remain invisible in those evaluations.
+
+\begin{table}[!htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabular}{lrrrrrrr}
+\toprule
+Arm & \makecell[r]{T4 \\ antonym} & \makecell[r]{T5 \\ AddAny-like} & \makecell[r]{T6 \\ paraphrase} & \makecell[r]{T7 two \\ distr.} & \makecell[r]{T4b \\ abst.} & \makecell[r]{T5b \\ abst.} & \makecell[r]{T7b \\ abst.} \\
+\midrule
+C2 & \mbox{31.35} & \mbox{81.77} & \mbox{45.59} & \mbox{50.09} & \mbox{87.40} & \mbox{65.47} & \mbox{93.98} \\
+C3 & \mbox{30.35} & \mbox{82.13} & \mbox{45.39} & \mbox{51.21} & \mbox{86.92} & \mbox{60.36} & \mbox{93.12} \\
+C6 & \mbox{84.94} & \mbox{89.66} & \mbox{66.30} & \mbox{77.51} & \mbox{55.18} & \mbox{35.53} & \mbox{78.82} \\
+C7 & \mbox{78.69} & \mbox{85.81} & \mbox{61.14} & \mbox{73.12} & \mbox{96.49} & \mbox{94.37} & \mbox{92.69} \\
+R50 & \mbox{80.50} & \mbox{87.15} & \mbox{63.10} & \mbox{73.42} & \mbox{93.46} & \mbox{91.38} & \mbox{91.72} \\
+LLM-Z & \mbox{–} & \mbox{–} & \mbox{–} & \mbox{–} & \mbox{74.64} & \mbox{72.93} & \mbox{77.74} \\
+\bottomrule
+\end{tabular}}
+\caption{Levels on out-of-family attacks (mean over seeds 42–44; retrained runs for ADT; LLM-Z single run). T4–T7: adversarial F1 (worst F1 of the group); T4b, T5b, T7b: abstention (\%) on distractor-bearing unanswerable controls (higher is better). The R50 and LLM-Z rows are descriptive. SDs: Table S1.10.}
+\label{tab:9}
+\end{table}
+
+\subsection{Twins, mechanism, seeds, and scale}
+
+\textbf{C7 (first round).} The twins raise T3b abstention above C3 (H4a), but because the twins and T3b belong to the same construction family, this is ``generalization within the same construction''. C7 keeps the large gain over C3 on AddSent and T1 (H4b-i, H4c), but against C6 it gives a significant loss on AddSent in three seeds, exceeding the $-$3 margin (H4b not met); on T1, too, it loses 2.03–5.98 F1 relative to C6. On dev F1, non-inferiority holds only in seed 42 (H4d, 1/3): in seeds 43 and 44, the point estimates are close to zero, but the CI lower bounds narrowly exceed the $-$0.5 margin. Neither model dominates the other: C6 is better on answerable adversarial questions, C7 on distractor-bearing unanswerable ones.
+
+\textbf{Mechanism (A3).} Data quantity is not decisive: C6 leads the same-size C3+dup by +18.95 to +23.19 F1 on AddSent (H8a; Table~\\ref{tab:10}). The position cue appears decisive: distractors always placed at the end also give a high AddSent level (H8d), probably because the AddSent distractor is also at the paragraph end; but when the distractor is moved to the paragraph start, C6-end collapses (H8b). This replicates the position-cue warnings \citep{wang2018,ko2020look}. The 1–3 F1 contribution of type matching is significant in two seeds; in seed 42, the difference is not significant after Holm (+1.08 [$-$0.51, 2.62]), so H8c is not met. Because C6-type does not fully isolate the type and overlap with the question was not isolated, we do not propose a complete mechanism.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabular}{lrrrrr}
+\toprule
+Arm & \makecell[r]{Training \\ examples} & Dev F1 & AddSent F1 & T1 F1 & T3b abst. (\%) \\
+\midrule
+C3 (baseline) & \mbox{123,241} & \mbox{88.63 $\pm$ 0.34} & \mbox{59.49 $\pm$ 2.22} & \mbox{55.00 $\pm$ 3.57} & \mbox{89.34 $\pm$ 0.36} \\
+C3+dup & \mbox{137,770} & \mbox{88.50 $\pm$ 0.11} & \mbox{60.74 $\pm$ 2.14} & \mbox{53.78 $\pm$ 3.11} & \mbox{88.63 $\pm$ 1.69} \\
+C6 & \mbox{137,770} & \mbox{88.45 $\pm$ 0.47} & \mbox{82.30 $\pm$ 0.36} & \mbox{81.55 $\pm$ 0.49} & \mbox{66.70 $\pm$ 5.47} \\
+C6-end & \mbox{137,770} & \mbox{88.66 $\pm$ 0.16} & \mbox{83.71 $\pm$ 1.49} & \mbox{60.22 $\pm$ 5.20} & \mbox{68.51 $\pm$ 6.09} \\
+C6-type & \mbox{137,943} & \mbox{88.56 $\pm$ 0.29} & \mbox{80.18 $\pm$ 0.72} & \mbox{76.80 $\pm$ 1.33} & \mbox{76.25 $\pm$ 1.93} \\
+R00 (r = 0) & \mbox{150,499} & \mbox{88.56 $\pm$ 0.17} & \mbox{81.04 $\pm$ 2.22} & \mbox{80.87 $\pm$ 2.12} & \mbox{74.08 $\pm$ 6.43} \\
+R25 (r = 0.25) & \mbox{150,499} & \mbox{88.38 $\pm$ 0.43} & \mbox{81.60 $\pm$ 1.46} & \mbox{80.82 $\pm$ 1.43} & \mbox{89.54 $\pm$ 1.14} \\
+R50 (r = 0.5) & \mbox{150,499} & \mbox{88.53 $\pm$ 0.11} & \mbox{80.94 $\pm$ 0.69} & \mbox{79.76 $\pm$ 1.38} & \mbox{91.56 $\pm$ 0.68} \\
+C7 (r = 1) & \mbox{150,499} & \mbox{88.64 $\pm$ 0.02} & \mbox{78.98 $\pm$ 1.10} & \mbox{77.77 $\pm$ 2.04} & \mbox{93.28 $\pm$ 0.65} \\
+\bottomrule
+\end{tabular}}
+\caption{Mechanism and twin-ratio arms (mean $\pm$ SD over seeds 42–44; retrained runs). AddSent and T1 adversarial F1; T3b abstention percentage (higher is better). Differences between means are not tested; tests are in Table~\\ref{tab:7}.}
+\label{tab:10}
+\end{table}
+
+\textbf{Twin ratio (A4).} At fixed training size, twins raise T3b abstention in every seed (H9a), but the AddSent cost at equal size is significant in only two seeds (H9b, 2/3; seed 43: $-$0.47 [$-$2.41, 1.36]). T3b abstention rises monotonically with the twin ratio; the predicted monotone decrease on AddSent did not hold, the highest value being at R25 (H9c, descriptive). A 50\% twin ratio meets both non-inferiority criteria jointly (H9d); r = 0.25 fails one seed in each component. In a post hoc descriptive reading, R50 is the most balanced arm, but it trails C6 on AddSent and T1, and H9d is a non-inferiority result, not a superiority: the trade-off narrows but does not disappear. Because the unanswerable rate in training changes together with r, the effect of twin content cannot be separated from the change in rate.
+
+\textbf{Seeds (B1) and scale (B2).} In the independent replication with seeds 45 and 46, the C3 $\rightarrow$ C6 gain and the T3b loss replicate (H10a, H10b). H10c, on the C6 $\rightarrow$ C7 cost, is not met (2/5): in the two new seeds the difference is within the margin and not significant ($-$1.12 [$-$2.88, 0.55], $-$0.40 [$-$2.01, 1.33]), while in seeds 42–44 it exceeds the margin; the cost of C7 varies with the seed. On DeBERTaV3-large, C6-large raises AddSent F1 from 64.81 $\pm$ 2.26 to 87.42 $\pm$ 1.12 (H11a), and T3b abstention falls from 91.63 $\pm$ 0.52 to 69.46 $\pm$ 4.40 (H11b): gain and bias persist on the large backbone. On dev F1, non-inferiority holds only in seed 42; in seeds 43 and 44, the differences are $-$0.45 [$-$0.79, $-$0.12] and $-$0.36 [$-$0.71, $-$0.02] (H11c, 1/3).
+
+\subsection{Training on NQ and the LLM comparison (RQ5)}
+
+\textbf{Training on NQ (family C2).} When the recipes are applied from scratch to NQ training data, N6 beats N3 by 20.82–29.87 F1 on NQ-D, which is built with the training generator (H14a); this is ``same-generator'' evidence even narrower than AddSent. The bias replicates: on NQ-T3b, N6 abstains 67.95–79.32 points less than N3 (H14b; mean abstention 7.34 $\pm$ 0.09\% and 80.16 $\pm$ 5.78\%). On the distractor-free NQ-T3a, N6 (77.30 $\pm$ 4.89\%) does not abstain less than N3 (74.00 $\pm$ 3.55\%) (descriptive); this is consistent with the interpretation that the bias depends on the presence of the distractor. The twins remove the bias (H14c), but in the non-pre-registered page-disjoint sensitivity analysis, H14c falls to 2/3 and H14d to 1/3. The clean-F1 criterion fails in one seed (H14d, 2/3; seed 42: $-$2.19 [$-$2.95, $-$1.43]). The 50\% twin ratio meets the NQ-D component but not the T3b component in any seed: N5 stays at the N3 level of abstention (80.11 $\pm$ 4.14\%), so H14e is not met. Because NQ-T3b is built differently from SQuAD T3b and the training prior exceeds the target, magnitudes are not directly comparable across datasets. On clean NQ, the N arms reach 83.56–84.22 F1 and C2 without retraining 70.92 $\pm$ 0.44 F1; even the oracle threshold chosen with target labels does not exceed 71.79. The difference is not tested, and the arms also differ in training size and prior; page overlap does not appear to be the main source (difference 12.98 on the full set, 12.35 on the page-disjoint subset).
+
+\textbf{LLM comparison (family C1).} LLM-Z is a single run; the 3/3 criterion reflects only the encoders' seed variability. LLM-Z trails in all three pre-registered comparisons (H13a–c): by 17.82–18.48 F1 behind C6 on AddSent and 10.90–11.32 F1 behind C2 on dev2000, and it abstains 10.03–10.74 points less than C3 on T3b. Yet it abstains on only 35.60\% of the clean dev2000 too (true rate 50.05\%); part of the T3b difference may come from general over-answering. The only sign of a distractor-dependent tendency is on NQ: abstention drops from NQ-T3a (80.21\%) to NQ-T3b (67.95\%) (exploratory). LLM-Z's AddSent F1 (64.24) lies above the unaugmented encoders and below C6 (descriptive). The three-shot LLM-F raises AddSent F1 to 70.12 and lowers dev2000 F1 to 73.41; prompt sensitivity is not small. Descriptive levels are in Table S1.14.
+
+\subsection{Error analysis}
+
+Because all adversarial variants are answerable, the question is whether the model finds the correct span when it abstains. With seed 42 and the platt rule, DeBERTaV3-base ranks the correct span first in 60.4\% of the 891 AddSent variants on which it abstains (RoBERTa-base: 48.5\%): in these cases, the attack appears to corrupt answerability confidence rather than span selection. C6 abstains on only 247 variants, and in 63.6\% of them the best span is still exactly correct; hard augmentation reduces the number of false abstentions without markedly changing their nature. The group analysis and further details are in S1 §5.11.
+
+Figure~\ref{fig:3} compares the C2\_\allowbreak{}r baseline with C6\_\allowbreak{}r at the same seed (42); the examples were selected with a fixed rule. In 624 of the 2,560 AddSent variants, the baseline errs while C6 answers exactly correctly; the reverse occurs in only 6. The fifth example is a deliberate counterexample: on T3b, the baseline correctly abstains, while C6 answers from the distractor; this pattern occurs in 554 of the 2,243 T3b questions, and the reverse in 14.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/sekil3_nitel_en.png}
+\caption{Qualitative comparison of the C2\_r baseline and C6\_r (seed 42). Examples 1--4: AddSent variants on which the baseline errs and C6 answers correctly (fixed selection rule; see text). Example 5: a counterexample in which C6 answers an unanswerable T3b question from the distractor.}
+\label{fig:3}
+\end{figure}
+
+\section{Discussion}\label{sec:6}
+
+\subsection{Interpretation of findings}
+
+On clean data, most of the gain comes from the backbone, and the seed ensemble is the only component with a demonstrated significant extra contribution; the common diagnosis suggests that the weakness lies in abstention more than in span selection. \textbf{On NQ, the prior transferred, the threshold did not:} the EM prior is estimated well on NQ too, but the decision rule did not transfer (H12a). When the prior and the conditional distribution shift together \citep{garg2023rlsbench}, prior estimation alone does not appear sufficient; this agrees with the finding that calibration degrades out of domain \citep{kamath2020} ($f$ was not measured, so our explanation is a hypothesis). \textbf{Our verifiers} do not beat threshold tuning on $d$ alone, consistent with the observation that no selective prediction method consistently beats simple confidence \citep{varshney2022investigating}.
+
+\textbf{Hard augmentation is strong on AddSent-derived attacks but has not been shown on an independent human-written set} (H2). The NQ gain, too, was shown only on NQ-D, built with the training generator; no NQ attack outside the generator was tested. This mirrors the semantic-faithfulness pattern observed by Chaturvedi et al. \citep{chaturvedi2024analyzing} under QA input interventions, where targeted intervention-based training reduces errors on the targeted perturbation without resolving broader unfaithfulness, and parallels findings that language models often rely on surface form rather than meaning-invariant consistency \citep{ohmer2024form}. \textbf{The cost carries over, and the trade-off can be loosened:} the bias also appears with human-approved distractors, on the large backbone and under NQ training from scratch; the shortcut interpretation \citep{geirhos2020shortcut} is consistent with this but untested. The twins remove the bias on both datasets (on NQ, in only 2/3 seeds in the non-pre-registered page-disjoint analysis); the AddSent cost is seed-sensitive, and the 50\% ratio's balance does not replicate on NQ (H14e). The LLM's frequent answering on T3b is consistent with the over-answering also seen on clean data \citep{kirichenko2025abstentionbench,slobodkin2023curious}, not evidence of a distractor-specific bias.
+
+\subsection{Optimism of reporting with thresholds tuned on dev}
+
+The oracle gains 0.23--1.00 F1 over default in single runs and, in the seed mean, is 0.30--0.64 F1 ahead of \texttt{platt+ls}; this optimism margin is an order of magnitude larger than the verifier's seed-averaged contribution (+0.03). Because published SQuAD~2.0 dev results often do not disclose the threshold protocol \citep{liu2019,he2021,he2023}, claimed gains of 0.2--0.6 F1 should be interpreted with caution until threshold leakage is ruled out. Seed variance is of similar magnitude (SD 0.32 for C2 default F1, 2.88 for AddSent F1): single-seed differences below 0.3 F1 on clean and below 3 F1 on adversarial data may not be reliable; the size of a metric difference alone does not replace a significance test \citep{bergkirkpatrick2012} or explicit metrological reporting of measurement conditions \citep{belz2022metrological}.
+
+\subsection{Practical recommendations}
+
+\begin{itemize}
+\item \textbf{Decision rule and uncertainty:} We recommend a separate holdout for the threshold and \texttt{platt+ls} under pure prior shift, but an F1 gain is likely only under large shift; when the dataset changes, \texttt{platt+ls} can lose, so if a small labeled target holdout exists, select the threshold there. Report CIs that also resample the holdout. Our results favor investing first in the backbone, then in a seed ensemble.
+\item \textbf{Robustness:} Report F1 with abstention and always-answer F1 together with a gold-deleted, distractor-kept unanswerable control; test the gain on a human-written set that does not share the generator template \citep{jia2017,wang2018,bartolo2020}. If wrong answers are costly, adding twins and retesting intermediate ratios on a new dataset is advisable.
+\end{itemize}
+
+\subsection{Limitations and threats to validity}
+
+The most consequential threats are listed below; the full list is in S1 §6.4.
+
+\begin{itemize}
+\item \textbf{Scope:} Two training datasets; NQ arms only on the base backbone, with SQuAD hyperparameters. Most configurations have three seeds, L1 one; C7 and the twin-ratio arms were not run at large scale; no hyperparameter search. All rules were learned on a single small holdout (22 articles, 7,078 questions; prior 37.51\%).
+\item \textbf{Test sets:} The adversarial sets are SQuAD~1.1-based with 1,000 original questions; AddSent was used in designing C6 and reused as a test set later. The new out-of-family sets are AddSent-derived, T4 shares the generator template, and T7 and T7b are small. Consistent with broader annotation quality concerns in NLP benchmarks \citep{klie2024analyzing}, no pre-registered human audit was done; the NLI pre-check still flagged 4 of 200 T3b questions as possibly answerable.
+\item \textbf{NQ and LLM:} $\pi_{t}$ and $f$ depend on conversion decisions; NQ-D and NQ-T3b are small (816 groups, 677 questions); the training prior exceeds the target, with unmeasured effect. 2,171/3,746 test questions come from pages also seen in training; on the non-pre-registered page-disjoint subset, H14c falls to 2/3 and H14d to 1/3. The LLM comparison rests on one model, 4-bit quantization, two prompts and one run; pre-training contamination could not be checked (it would affect H13a and H13c conservatively).
+\item \textbf{Researcher degrees of freedom:} C5 and C6 are exploratory; the C7 pre-registration followed the ADT seed-42 result, and later registrations knew earlier results. Non-inferiority margins are heuristic; the family-wise error rate across families was not controlled. Highlighting the distinction between repeatability and reproducibility \citep{belz2022metrological}, retraining with the same seed and settings did not reproduce the exact same model in our environment (L1 vs. C3-large at seed 42: 66.58 vs. 62.52 AddSent F1).
+\end{itemize}
+
+The negative findings do not show that verifiers and easy augmentation fail in general, only that no effect above seed noise was observed in these settings and under this protocol.
+
+\subsection{Future work}
+
+The priority is a two-annotator human audit and out-of-family evidence from attacks sharing neither AddSent material nor the generator template (e.g., human-written unanswerable controls); AddSentMod \citep{jia2017}, which shares the AddSent generator, provides only an additional fake-answer and position control. The NQ diagnosis suggests trying a rule that estimates the spans' expected F1 without labels or adapts the threshold with few target labels; for LLMs, multiple models and prompts and a contamination check come next.
+
+\section{Conclusion}\label{sec:7}
+
+This study aimed to establish how reliably extractive question-answering models handle both abstention calibration and adversarial distractors when evaluation is stripped of development-set threshold leakage and subjected to multi-round pre-registered testing. In standard SQuAD~2.0 benchmarking, tuning the abstention threshold directly on the official development set conflates tuning with evaluation, while testing adversarial robustness solely on answerable questions conceals whether a seemingly robust model simply refuses to abstain. To address both flaws simultaneously, we built a strictly leakage-free pipeline in which all thresholds, calibration curves, and fusion weights are learned exclusively on an article-disjoint 22-article holdout split from training, and we evaluated encoder upgrades, joint and external verifiers, unlabeled prior adaptation, data augmentation, unanswerable-twin balancing, model scale, cross-dataset transfer to Natural Questions (NQ), and a zero-shot large language model across three pre-registration rounds.
+
+On clean evaluation and calibration, the study shows that model backbone upgrades (+5.35 F1 from RoBERTa-base to DeBERTaV3-base) and three-seed ensembling account for nearly all reliable accuracy gains, whereas selecting a raw threshold on holdout yields inconsistent outcomes. By contrast, Platt calibration paired with unlabeled Saerens-EM prior adaptation (\texttt{platt+ls}) delivers a modest, loss-free F1 advantage—significant in 8 of 14 planned single runs under standard bootstrap and 4 of 14 once holdout-threshold uncertainty is propagated via nested bootstrap—while roughly halving expected calibration error and closing 67.8--90.0\% of the unanswerable-rate gap without seeing target labels. Under controlled prior shift, \texttt{platt+ls} gains up to +4.22 to +6.61 F1 at extreme shifts, though it narrowly misses the pre-registered criterion in 2 of 30 cells; crucially, when transferring without retraining to NQ, the unlabeled prior still transfers accurately, yet the decision threshold fails non-inferiority in 4 of 6 runs because span quality shifts alongside the prior. Meanwhile, neither a lightweight joint verifier head nor a separate external verifier outperforms threshold tuning on the null--span score difference alone, and the external verifier consistently harms adversarial robustness.
+
+On adversarial robustness, our findings reveal a sharp tension between answerable-set resilience and unanswerable-control reliability. Easy augmentation produces no gain above seed noise, whereas exploratory hard-distractor augmentation (C6) raises AddSent F1 dramatically from 57.98 $\pm$ 2.48 to 82.43 $\pm$ 1.27—driven both by improved span selection and by cutting false abstentions on distractor variants from 34.45\% to 7.59\%. This gain transfers to four pre-registered AddSent-derived attacks and is not explained by training-data volume, though fixed-position training collapses when distractors move to the paragraph start, and non-inferiority fails on human-written AdversarialQA. More importantly, hard distractors induce a severe answering bias: when the gold answer sentence is deleted while the distractor remains, the augmented model abstains 11.61--33.97 percentage points less than the baseline across both synthetic and human-approved distractors. Introducing unanswerable twins (C7) eliminates this bias across controls at a seed-sensitive AddSent cost (0.40--4.09 F1 over five seeds), while a 50\% twin ratio achieves a balanced non-inferiority trade-off on SQuAD~2.0.
+
+Finally, our replication experiments confirm both the generality and the boundaries of these lessons. On DeBERTaV3-large and under from-scratch NQ training (evaluated on generator-matched attacks), the adversarial F1 gain (+20.82 to +29.87 on NQ, +20.69 to +23.66 on large), the answering-bias collapse (up to 79.32 points on NQ), and the bias-removing effect of twins all replicate, yet clean-F1 non-inferiority fails in both regimes and the 50\% twin balance does not carry over to NQ. In all three pre-registered comparisons, a zero-shot 4-bit Qwen2.5-7B-Instruct model trails the fine-tuned encoders on clean, adversarial, and unanswerable-control metrics, and twelve of our pre-registered hypotheses remain unmet (Table~\ref{tab:7}). Taken together, these results demonstrate that abstention is the fragile link of modern question answering under both distribution shift and adversarial perturbation: a large gain on an answerable benchmark can silently reappear as over-answering on unanswerable inputs. Future robustness and calibration claims should therefore be judged only when backed by leakage-free holdout protocols, unanswerable adversarial controls, and pre-registered multi-seed comparisons.
+
+\section*{Declarations}
+
+\subsection*{Data and code availability}
+
+The datasets used in this study are publicly available: SQuAD~2.0 \citep{rajpurkar2018}, Adversarial SQuAD (AddSent, AddOneSent) \citep{jia2017}, AdversarialQA \citep{bartolo2020} and Natural Questions \citep{kwiatkowski2019natural} (CC BY-SA 3.0; dev and training splits). The antonym attack (T4) uses the WordNet lexical database under its own license. The experiment code, the generated augmentation data, the out-of-family test sets, the Natural Questions conversion rules, the four pre-registration documents (the second- and third-round documents with their SHA-256 hashes) and the dated Deviations log will be shared in a public repository upon acceptance of the paper [repository link to be added].
+
+\subsection*{Author contributions}
+
+U. Asil designed the study, supervised the research, and critically reviewed the manuscript. Ş. Çöl Demir conducted the experiments, performed the analyses, and wrote the manuscript. Both authors read and approved the final manuscript.
+
+\subsection*{Declaration of competing interest}
+
+The authors declare no competing interests.
+
+\subsection*{Funding}
+
+This research received no specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
+\subsection*{Declaration of generative AI use}
+
+During the preparation of this manuscript, limited assistance from AI tools was used to improve language and narrative coherence. While AI tools also assisted in generating code for the study, all code was developed, adapted, verified, and approved in full by the authors. The scientific content, analyses, and original contributions of the work belong entirely to the authors, who take full responsibility for all content. Qwen2.5-7B-Instruct \citep{qwen2024qwen25} was used solely as an experimental baseline.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{refs_en}
+
+\section*{Supplementary Material}
+
+Supplementary Material S1 is the verified extended version of the paper (``Table S1.n'', ``S1 §n.m''): it contains all tables, seed-level tests, secondary analyses, the pre-registration deviations and the full list of threats to validity, and refers to the earlier supplements (full version; S-Q2; S-Q3).
+
+\end{document}

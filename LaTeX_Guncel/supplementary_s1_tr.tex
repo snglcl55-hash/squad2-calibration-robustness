@@ -1,0 +1,1326 @@
+% Ek Materyal S1 (Genişletilmiş Sürüm): SQuAD 2.0'da Sızıntısız Eşik Kalibrasyonu ve Zor Dikkat Dağıtıcılarla Dayanıklılık: Kazançlar ve Sınırlar
+% Elsevier elsarticle (tek sütun, preprint). Hakem kopyası için [review] seçeneğini kullanın.
+\documentclass[preprint,12pt]{elsarticle}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{times}
+\else
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\fi
+\usepackage[shorthands=off,english,turkish]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{dsfont}
+\usepackage{booktabs,tabularx,array,makecell}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{adjustbox}
+\usepackage{fvextra}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\AtBeginDocument{\renewcommand{\refname}{Kaynaklar}}
+\renewcommand{\textfraction}{0.07}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\floatpagefraction}{0.8}
+\journal{[Dergi adı]}
+\abstracttitle{Özet}
+\keywordtitle{Anahtar Kelimeler}
+
+
+\begin{document}
+\begin{frontmatter}
+\title{Ek Materyal S1 (Genişletilmiş Sürüm): SQuAD 2.0'da Sızıntısız Eşik Kalibrasyonu ve Zor Dikkat Dağıtıcılarla Dayanıklılık: Kazançlar ve Sınırlar}
+\author[ostim]{Şengül Çöl Demir\corref{cor1}}
+\ead{snglcl55@gmail.com, 250801009@ostimteknik.edu.tr}
+\author[ostim]{Ufuk Asil}
+\ead{ufuk.asil@ostimteknik.edu.tr}
+\cortext[cor1]{Sorumlu yazar.}
+\affiliation[ostim]{organization={Department of Software Engineering, Ostim Technical University},
+  addressline={OSTİM, 100. Yıl Bulvarı, 55/F, Yenimahalle},
+  postcode={06374}, city={Ankara}, country={Türkiye}}
+\begin{abstract}
+Cevaplanamaz sorular içeren çıkarımsal soru yanıtlamada (QA) çekimserlik, aralık seçimi kadar önemlidir. SQuAD 2.0'da çekimserliği ve adversaryal dayanıklılığı sızıntısız bir protokol ve üç ön kayıt turuyla inceliyoruz: eşik ve kalibrasyon dev'de değil, eğitimden ayrılan 22 makalede uydurulur. Saerens EM öncel uyarlamalı Platt kalibrasyonu (platt+ls), 14 koşunun 8'inde varsayılan kuralı anlamlı biçimde geçer, hiçbirinde anlamlı kayıp vermez; iç içe bootstrap'ta 4 kazanç kalır. Kontrollü öncel kaymasında kazanç büyür, ama H5a desteklenmez (30 hücrenin 2'sinde ölçüt tutmaz). Natural Questions'ta (NQ) öncel kaymadan küçük hatayla kestirilir, fakat platt+ls daha-kötü-olmamayı altı koşunun yalnız ikisinde sağlar. Doğrulayıcılar tek başına kazanç sağlamaz, kolay artırma güvenilir kazanç vermez. Keşifsel zor dikkat dağıtıcılar (C6) AddSent F1'ini 57,98'den 82,43'e çıkarır. Kazanç AddSent türevi dört ön kayıtlı saldırıya taşınır (biri üretici şablonunu paylaşır); insan yazımı AdversarialQA'da daha-kötü-olmama bile sağlanmaz (H2, 2/3). Ablasyonlar veri miktarı açıklamasını büyük ölçüde dışlar; sabit konumla eğitilen model paragraf başına genellemez (H8b). Bedel bir cevap verme yanlılığıdır: altın cümlesi silinip dikkat dağıtıcısı korunan üç kontrolde C6, C3'ten 11,61–33,97 puan az çekimser kalır. Cevaplanamaz ikizler (C7) çekimserliği geri getirir, ama beş rastgelelik tohumunda (seed) AddSent'te C6'nın 0,40–4,09 F1 gerisinde kalır; SQuAD'da \%50 ikiz oranı takası daraltır. Kazanç ve yanlılık DeBERTaV3-large'da da yinelenir. NQ'da baştan eğitimde kazanç ve yanlılık yinelenir, ikizler yanlılığı giderir; temiz F1 ölçütü (H14d, 2/3) ve \%50 oranının çekimserlik ölçütü (H14e, 0/3) sağlanmaz. Sıfır örnekli Qwen2.5-7B-Instruct AddSent'te C6'nın, dikkat dağıtıcılı kontrolde C3'ün, dev'de C2'nin gerisindedir (H13a–c); AddSent'te artırmasız kodlayıcıların üstündedir (betimsel). Sonuç tek 4-bit modele ve tek isteme dayanır. Dayanıklılık kazançlarının cevaplanamaz adversaryal kontrollerle birlikte raporlanması önerilir.
+\end{abstract}
+\begin{keyword}
+çıkarımsal soru yanıtlama \sep cevaplanamaz sorular \sep eşik kalibrasyonu \sep öncel kayması \sep adversaryal dayanıklılık \sep ön kayıt \sep Natural Questions \sep büyük dil modeli
+\end{keyword}
+\end{frontmatter}
+\section*{Abstract}
+
+In extractive QA with unanswerable questions, abstention matters as much as span selection. We study abstention and adversarial robustness on SQuAD 2.0 with a leakage-free protocol pre-registered in three rounds: thresholds and calibration use 22 held-out training articles, not dev. Saerens-EM-adapted Platt calibration (platt+ls) significantly beats the default in 8 of 14 runs, never significantly losing; a nested bootstrap keeps 4 gains. Gain grows with controlled prior shift, yet H5a fails (2 of 30 cells); on Natural Questions (NQ) prior error stays below the shift, but platt+ls is non-inferior in only 2 of 6 runs. Verifiers and easy augmentation give no reliable gain. Exploratory hard distractors (C6) raise AddSent F1 from 57.98 to 82.43. It transfers to four pre-registered AddSent-derived attacks (one shares the generator template); human-written AdversarialQA fails even non-inferiority (H2, 2/3). Ablations rule out data quantity; fixed-position training fails on paragraph-start distractors (H8b). The cost is answering bias: on three gold-deleted, distractor-kept controls, C6 abstains 11.61–33.97 points less than C3. Unanswerable twins (C7) restore abstention but trail C6 by 0.40–4.09 AddSent F1 across five seeds; on SQuAD a 50\% twin ratio narrows the trade-off. Gain and bias replicate on DeBERTaV3-large. NQ retraining replicates gain, bias and twin repair; clean-F1 non-inferiority (H14d, 2/3) and the 50\% ratio's abstention criterion (H14e, 0/3) fail. Zero-shot Qwen2.5-7B-Instruct trails C6 on AddSent, C3 on distractor control and C2 on dev (H13a–c) but exceeds unaugmented encoders on AddSent (descriptive), using one 4-bit model and prompt. Robustness gains should be reported with unanswerable adversarial controls.
+
+\noindent\textbf{Keywords:} extractive question answering, unanswerable questions, threshold calibration, prior shift, adversarial robustness, pre-registration, Natural Questions, large language model
+\par\bigskip\noindent \textbf{Ek Materyal S1 hakkında.} Bu belge, ana makalenin (30 sayfalık dergi sürümü) bütün ayrıntılarını içeren genişletilmiş sürümüdür. Ana metinde ``Tablo S1.n'' bu belgedeki Tablo n'yi, ``S1 §n.m'' bu belgedeki Bölüm n.m'yi gösterir. Bu belgenin içindeki ``Tablo S<n>'' göndermeleri önceki tam sürümün (çevrimiçi ek) tablolarına aittir. Sayılar ana metinle aynıdır; ana metindeki her sayı burada da geçer.\par\medskip
+
+\section{Giriş}\label{sec:1}
+
+Çıkarımsal soru yanıtlama (QA), bir soruya karşılık bağlam paragrafından bir metin aralığı (span) seçme görevidir. SQuAD 1.1 \citep{rajpurkar2016} her sorunun cevabının paragrafta bulunduğunu varsayar. SQuAD 2.0 \citep{rajpurkar2018} ise makul bir cevabı varmış gibi görünen cevaplanamaz sorular ekleyerek bu varsayımı kaldırmıştır.
+
+Böylece görev iki karara ayrılır: gerektiğinde çekimser kalmak ve doğru aralığı bulmak. Ön-eğitimli kodlayıcılar \citep{devlin2019,liu2019,he2021,he2023} aralık bulmada insan düzeyine yaklaşmıştır. Çekimserlik kararı ise çoğu kez basit bir eşikle verilir.
+
+Standart yaklaşımda model, boş (null) cevap puanını en iyi aralık puanıyla karşılaştırır \citep{devlin2019,wolf2020}. Hugging Face Transformers'ın referans uygulamasında varsayılan kural, null puanı aralık puanını aştığında çekimser kalmaktır. Bu kural, puan farkı üzerinde sıfır eşiğine karşılık gelir ve hiçbir veriyle ayarlanmamıştır.
+
+Literatürde eşik çoğu kez doğrudan resmî geliştirme (dev) kümesinde, F1'i en büyükleyecek biçimde seçilir. SQuAD 2.0 \citep{rajpurkar2018}, BERT \citep{devlin2019}, Read + Verify \citep{hu2019} ve Retrospective Reader \citep{zhang2021} bu uygulamayı açıkça belirtir. Bu durumda dev hem ayar hem test kümesi işlevi görür; raporlanan sayılar da iyimser bir üst sınır niteliği taşır.
+
+Sorunu ağırlaştıran bir dağılım farkı da vardır. Eğitimde 130.319 sorunun 43.498'i (\%33,38), dev'de ise 11.873 sorunun 5.945'i (\%50,07) cevaplanamazdır. Bu, etiket (öncel) kaymasının tipik bir örneğidir: kaynak dağılımda ayarlanan eşik hedefte en iyi olmayabilir ve sonsalların yeni öncellere göre yeniden ölçeklenmesi gerekir \citep{saerens2002}.
+
+Modern sinir ağlarının olasılık çıktılarının kötü kalibre olduğu bilinmektedir \citep{guo2017}. QA modellerinin alan kayması altında aşırı özgüvenli olduğu da gösterilmiştir \citep{kamath2020}. Bu nedenle eşik kararını kalibrasyon ve öncel kayması çerçevesinde ele alıyoruz.
+
+İkinci sorun dayanıklılıktır. Jia ve Liang \citep{jia2017}, paragrafa yanıltıcı bir cümle eklendiğinde (AddSent) 16 modelin ortalama F1'inin 75,4'ten 36,4'e düştüğünü göstermiştir. Cevaplanamaz sorularla eğitilmiş bir modelde aynı saldırı iki tür hataya yol açabilir: yanlış aralık seçimi ya da gereksiz çekimserlik.
+
+Veri analizimizde, yalnız soru-paragraf örtüşmesine dayanan bir sınıflandırıcı çoğunluk sınıfı tabanını aşamamıştır (Ek materyal, Bölüm S3.2; S önekli göndermeler için bkz. Bölüm 4). Bu gözlem, kısmi girdili tabanların SQuAD'da zayıf kaldığı bulgusuyla uyumludur \citep{kaushik2018}. Dolayısıyla soru ile bağlam arasındaki anlamsal ilişkiyi modelleyen doğrulayıcılar \citep{zhang2021,hu2019} doğal bir aday olarak öne çıkar.
+
+Bu çalışmada Hugging Face Transformers'ın referans çıkarımsal QA kurgusunu \citep{wolf2020} taban çizgisi olarak alıyoruz; ön ve son işleme bu kurguyla birebir aynıdır. Bunun üzerine omurga yükseltmesi, ortak doğrulayıcı başı (C3), holdout tabanlı kalibrasyon, iki tür artırma ve rastgelelik tohumu (seed) topluluğu ekliyoruz. İlk turda, ilk bulguların ardından iki yapılandırmayı (C5 ve C6) keşifsel olarak ekledik. İki ek sınamanın (ADT ve C7) hipotezlerini ise sınadıkları sonuçları görmeden önceden kaydettik (C7 kaydının zamanlaması için bkz. Bölüm 4.3).
+
+İlk tur dört soruyu açık bıraktı: öncel uyarlaması hangi koşulda F1'e dönüşür, C6 kazancı AddSent ailesinin dışına taşınır mı, onu hangi bileşen üretir ve C7'nin bedeli nereden gelir? Bunları 2026-10-18 tarihli ikinci bir ön kayıtla sınadık; yeni kollar ve kümeler model çıktısı görülmeden, ama ilk tur sonuçları bilinerek tanımlandı \citep{vanmiltenburg2021preregistering}.
+
+Ön kaydın yedi hipotez ailesi kontrollü öncel kaymasını, Natural Questions'a \citep{kwiatkowski2019natural} yeniden eğitimsiz aktarımı, dört yeni aile dışı saldırıyı ve mekanizma, ikiz oranı, seed ve ölçek kollarını kapsar; kararların çoğu aile içinde Holm düzeltmesiyle \citep{holm1979simple} verilir. Öncü büyük dil modelleri de cevaplanamaz sorularda zorlandığından \citep{kirichenko2025abstentionbench,slobodkin2023curious} konu günceldir.
+
+Üçüncü ön kayıt (2026-10-27) iki genelleme sorusu ekler. Bulgular NQ eğitim verisiyle baştan eğitimde yinelenir mi; talimatla ayarlanmış bir LLM aynı kontrollerde nerede durur? Kayıt ilk iki turun sonuçları bilinerek, ama görev çıktısı görülmeden yazılmıştır.
+
+\subsection{Araştırma soruları}
+
+\begin{itemize}
+\item \textbf{AS1 (sızıntısız eşik):} Eşiği resmî dev yerine eğitimden ayrılmış makale-ayrık bir holdout kümesinde seçmek, varsayılan kurala göre F1 kazancı sağlar mı? Bu kazanç, dev üzerinde ayarlanan oracle üst sınırına ne kadar yaklaşır?
+\item \textbf{AS2 (öncel kayması):} Saerens vd. \citep{saerens2002} EM yöntemiyle etiketsiz hedef kümede no-answer önceli kestirilebilir mi? Bu uyarlama F1'i ve kalibrasyon hatasını (ECE) iyileştirir mi? Kazanç kaymanın büyüklüğüyle nasıl değişir ve yeniden eğitimsiz başka bir veri setine (Natural Questions) aktarılır mı?
+\item \textbf{AS3 (doğrulayıcı):} Ortak eğitilen bir cevap doğrulayıcı başı, null-aralık puan farkının ötesinde bilgi taşır mı? Bu katkı, RoBERTa'dan DeBERTaV3'e omurga yükseltmesinin ötesinde kalır mı? Ayrı kodlayıcılı harici bir doğrulayıcı sonucu değiştirir mi?
+\item \textbf{AS4 (dayanıklılık, mekanizma ve takas):} Kolay artırma, zor dikkat dağıtıcılar ve seed topluluğu AddSent ile AddOneSent başarımını ve çekimserliği nasıl etkiler? Kazanç ön kayıtlı aile dışı testlerde korunur mu, onu hangi bileşen üretir ve cevaplanamaz ikizlerin oranı (C7) dayanıklılık–çekimserlik takasını nasıl değiştirir?
+\item \textbf{AS5 (genellenebilirlik):} Zor dikkat dağıtıcı kazancı, cevap verme yanlılığı ve ikizlerin düzeltici etkisi, aynı reçete NQ eğitim verisine baştan uygulandığında yinelenir mi? Sıfır örnekli, talimatla ayarlanmış açık ağırlıklı bir LLM aynı sorularda bu kodlayıcılara göre nerede durur?
+\end{itemize}
+
+\subsection{Katkılar}
+
+\begin{enumerate}
+\item \textbf{Sızıntısız değerlendirme protokolü.} Tüm eşik ve kalibrasyon parametreleri, eğitim makalelerinin \%5'inden (22 makale) oluşan makale-ayrık bir holdout'ta öğrenilir. Resmî dev yalnız raporlamada kullanılır. Dev'de ayarlanan oracle kuralı açıkça etiketlenir ve iyimserlik payının bir kestirimi olarak sunulur.
+\item \textbf{Karar kuralları ve eşik belirsizliği.} No-answer kararı beklenen F1'in en büyüklenmesi olarak formüle edilir ve yedi kural aynı tahminler üzerinde karşılaştırılır. Önceden sabitlenen platt+ls, planlı 14 tek koşunun (C0–C4, L1) 8'inde default'u anlamlı biçimde geçer ve hiçbirinde anlamlı kayıp vermez; ham tuned eşik ise iki koşuda anlamlı kayıp verir. Eşik belirsizliğini içeren iç içe bootstrap'ta anlamlı kazanç/kayıp sayıları platt+ls için 4/0, tuned için 2/0'dır.
+\item \textbf{Kontrollü öncel kayması ve alan aktarımı teşhisi.} Saf öncel kaymasında EM önceli her koşuda kayma büyüklüğünden küçük hatayla kestirir (H5b) ve platt+ls'in kazancı kaymayla büyür; ancak ölçüt 30 hücrenin 2'sinde tutmadığından bu kazanç hipotezi desteklenmez (H5a). Natural Questions'ta da öncel kaymadan küçük hatayla kestirilir (H12b), fakat platt+ls daha-kötü-olmama ölçütünü altı koşunun yalnız ikisinde sağlar (H12a): bulgular sorunun karar eşiğinde olduğunu düşündürür (f doğrudan ölçülmedi).
+\item \textbf{Doğrulayıcılara ilişkin olumsuz bulgu.} Ne ortak doğrulayıcı başı (C3) ne de keşifsel harici doğrulayıcı (C5) seed ortalamasında yalnız eşik ayarını anlamlı biçimde geçer; ortak başta AURC'de de füzyon $-$d'yi geçmez. C5 ayrıca AddSent F1'ini üç seed'in üçünde anlamlı biçimde düşürür.
+\item \textbf{Çekimserliğe duyarlı dayanıklılık analizi.} Tümü cevaplanabilir AddSent ve AddOneSent kümelerinde F1 ile birlikte çekimserlik oranı da raporlanır. Kolay artırma (C4) AddSent'i seed gürültüsünün ötesinde iyileştirmez; keşifsel zor dikkat dağıtıcılar (C6) ise AddSent F1'ini 57,98 $\pm$ 2,48'den 82,43 $\pm$ 1,27'ye çıkarır ve varyant çekimserliğini \%34,45'ten \%7,59'a indirir.
+\item \textbf{Aile dışı testler ve yanlılığın taşınması.} ADT'de kazanç eğitimde de görülen paragraf başı konumunda korunur (H1); insan yazımı AdversarialQA'da daha-kötü-olmama bile sağlanmaz (H2, 2/3; seed 44'te $-$1,72 F1) ve cevaplanamaz kontroldeki çekimserlik kaybı marjı aşar (H3). İkinci turda C6, dört yeni saldırının dördünde C3'ü her seed'de geçer (H6a–H6d); ancak tümü AddSent malzemesinden türetilir, T4 de üretici şablonunu paylaşır. Cevap verme yanlılığı da yeni dikkat dağıtıcılara taşınır (H6e). Large omurgada kazanç ve yanlılık yinelenir (H11a, H11b); dev F1'de daha-kötü-olmama yalnız bir seed'de sağlanır, iki seed'de düzeltmesiz anlamlı kayıp vardır (H11c, 1/3).
+\item \textbf{Mekanizma ablasyonu ve ikiz oranı.} Kazanç veri miktarından gelmez (H8a); sabit konumla eğitilen model paragraf başına genellemez, yani yeni bir konum için konum çeşitliliği gerekli görünmektedir (H8b). Tür eşleşmesinin 1–3 F1'lik katkısı iki seed'de anlamlıdır; ön kayıtlı 3/3 ölçütü sağlanmamıştır (H8c). C7 cevaplanamaz kontrolde ve paragraf başı saldırısında ölçütleri sağlar (H4a, H4c), AddSent'te C6'ya yakın kalma ve dev F1'de daha-kötü-olmama ölçütlerini sağlamaz (H4b, H4d); ikizler yanlılığı yeni kontrollerde de C3 düzeyine geri çeker (H7a–H7c), ama eşit boyuttaki AddSent bedeli yalnız iki seed'de anlamlıdır (H9b, 2/3). \%50 ikiz oranı iki daha-kötü-olmama ölçütünü birlikte sağlar (H9d): takas daralır, ortadan kalkmaz. C7 ön kaydındaki \%34,0 değeri yeniden üretilemediği için düzeltilmiştir.
+\item \textbf{İstatistiksel titizlik ve yeniden kullanılabilirlik.} Farklar eşleştirilmiş bootstrap ile sınanır \citep{bergkirkpatrick2012}; ilk turun hiçbir ön kayıtlı kararı Holm düzeltmesiyle değişmez. Beş seed'e genişletmede bağımsız yineleme (seed 45–46) C3 $\rightarrow$ C6 kazancını ve yanlılığını destekler (2/2), C6 $\rightarrow$ C7 bedeline ilişkin H10c ise sağlanmaz (2/5). Ham logitler saklandığından topluluk ve yeniden kalibrasyon yeniden eğitim gerektirmez.
+\item \textbf{İkinci veri seti ve LLM kıyaslaması (üçüncü ön kayıt).} C3, C6, C7 ve R50 reçeteleri NQ eğitim verisiyle baştan uygulandığında, eğitimdeki üreticiyle kurulmuş NQ-D'de kazanç, NQ-T3b'de yanlılık ve ikizlerin düzeltici etkisi yinelenir (H14a–c, 3/3). Temiz F1 ölçütü (H14d, 2/3) ve \%50 ikiz oranının çekimserlik ölçütü (H14e, 0/3) sağlanmaz; ön kayıtsız sayfa-ayrık duyarlılık analizinde H14c 2/3'e düşer. Sıfır örnekli Qwen2.5-7B-Instruct, AddSent'te C6'nın, dikkat dağıtıcılı kontrolde C3'ün, dev2000'de C2'nin gerisindedir (H13a–c, 3/3); AddSent'te artırmasız kodlayıcıların üstündedir (betimsel). LLM sonucu tek bir 4-bit modele ve tek isteme dayanır.
+\end{enumerate}
+
+Bölüm 2 ilgili çalışmaları, Bölüm 3 yöntemi, Bölüm 4 deney kurulumunu, Bölüm 5 sonuçları sunar; Bölüm 6 bulguları ve sınırlılıkları tartışır, Bölüm 7 çalışmayı özetler.
+
+\section{İlgili Çalışmalar}\label{sec:2}
+
+\subsection{Çıkarımsal QA ve çekimserlik kararı}
+
+SQuAD 1.1 \citep{rajpurkar2016}, Wikipedia paragrafları üzerinde 100.000'den fazla aralık tabanlı soru içerir. SQuAD 2.0 \citep{rajpurkar2018} buna 50.000'den fazla cevaplanamaz soru ekler ve sistemin gerektiğinde çekimser kalmasını şart koşar. Kümeler eğitimde 442, dev'de 35, gizli testte 28 makaleden oluşur \citep{rajpurkar2018}.
+
+Özgün çalışmada en güçlü sistem (DocQA + ELMo) testte 66,3 F1'de kalmıştır. Aynı çalışmada insan performansı testte 89,5 F1 olarak ölçülmüştür \citep{rajpurkar2018}. Resmî liderlik tablosu bu değeri 89,452 F1 olarak verir \citep{squadleaderboard}.
+
+BERT \citep{devlin2019}, aralık başı ve sonu için iki vektör öğrenir ve null puanını [CLS] konumundan hesaplar. Null puanı ile en iyi aralık puanı arasındaki eşik, dev'de F1'i en büyükleyecek biçimde seçilir \citep{devlin2019}. RoBERTa \citep{liu2019} ise ön-eğitim reçetesini iyileştirmiş ve SQuAD 2.0 için span kaybıyla toplanan ortak bir cevaplanabilirlik sınıflandırıcısı eğitmiştir.
+
+DeBERTa \citep{he2021}, ayrık (disentangled) dikkat ve geliştirilmiş maske kod çözücüsü önermiştir. DeBERTaV3 \citep{he2023} ise ELECTRA tarzı değiştirilmiş belirteç tespiti ve gradyan-ayrık gömme paylaşımı kullanır. Hugging Face Transformers \citep{wolf2020} bu modelleri ortak bir arayüzde sunar ve çıkarımsal QA için fiilî bir referans uygulama içerir.
+
+Bu referans uygulama, uzun bağlamları ardışık olanları 128 belirteç örtüşen 384 belirteçlik pencerelere böler. Yayımlanmış SQuAD 2.0 dev sonuçlarının çoğu güven aralığı vermez ve seed sayısını belirtmez; bir kısmı eşiği de dev'de seçer. Birincil kaynaklardan doğrulanmış sonuçların dökümü Ek materyal, Tablo S1'de verilmiştir.
+
+Çekimserlik büyük dil modellerinde de çözülmüş değildir. Slobodkin vd. \citep{slobodkin2023curious}, dil modellerinin cevaplanamaz sorulara özgüvenle cevap ürettiğini, buna karşın iç temsillerinin cevaplanamazlığı çoğu kez kodladığını göstermiştir. AbstentionBench \citep{kirichenko2025abstentionbench}, 20 veri setinde 20 öncü modeli değerlendirmiş ve ölçeğin çekimserliği az iyileştirdiğini raporlamıştır; Wen vd. \citep{wen2025know} ise alanı sorgu, model ve insan değerleri açılarından düzenleyen bir çerçeve önermiştir. Bizim kurgumuz bilgiyi sabit tutar: model paragrafı hep görür, değişen yalnız cevaplanabilirlik kararı ve onu üreten eğitim verisidir.
+
+Yin vd. \citep{yin2023large} SelfAware kümesini önermiştir. Kümede 1.032 cevaplanamaz soru ve bunlara SimCSE ile anlamca en yakın seçilmiş 2.337 cevaplanabilir soru vardır. Yazarlar cevaplanamaz soruları 100 soruluk bir örneklem üzerinden beş kategoriye ayırır \citep{yin2023large}.
+
+Yazarlar 20 büyük dil modelinde (LLM) bir ölçüde öz-bilgi bulmuştur. Bağlam içi öğrenme ve talimat ayarı bu öz-bilgiyi artırmıştır, ama modeller insan düzeyinin belirgin biçimde gerisinde kalmıştır \citep{yin2023large}. SelfAware soruları bir bağlam paragrafı içermez. Yazarlar SQuAD 2.0'ın cevaplanamaz sorularını bağlama özgü ve ek bilgiyle cevaplanabilir hâle gelebilecek sorular olarak niteler ve SelfAware'i bu yönüyle onlardan ayırır \citep{yin2023large}.
+
+AbstentionBench \citep{kirichenko2025abstentionbench} altı senaryoyu kapsar: cevabı bilinmeyen, yanlış öncüllü, güncelliğini yitirmiş, öznel, bağlamı eksik belirtilmiş ve niyeti eksik belirtilmiş sorular. SQuAD 2.0 gibi bağlamlı kümeleri de içerir, ama bunları ince ayarlı kodlayıcılarla aynı paragraflarda kıyaslamaz.
+
+Bu nedenle LLM kıyaslamamız dar ve denetimlidir. Açık ağırlıklı tek bir talimat modelini sabit istemlerle değerlendiririz: Qwen2.5-7B-Instruct \citep{qwen2024qwen25}, 4-bit NF4 \citep{dettmers2023qlora}. Model, kodlayıcılarla aynı paragraf ve sorularda sınanır. Amaç LLM'ler hakkında genel bir yargıya varmak değildir. Dikkat dağıtıcılı cevaplanamaz kontrollerde aynı cevap verme yanlılığının görülüp görülmediğini sınarız.
+
+\subsection{Cevap doğrulama}
+
+Read + Verify \citep{hu2019}, okuyucunun önerdiği cevabı ayrı bir doğrulayıcı modelle ikinci kez değerlendirir ve üç doğrulayıcı mimarisi inceler. Okuyucu ile doğrulayıcının no-answer olasılıkları birleştirilir; eşik dev'de F1'e göre ayarlanır \citep{hu2019}. Retrospective Reader \citep{zhang2021}, dış bir doğrulayıcı gibi çalışan kabataslak okumayı iç doğrulamalı yoğun okumayla birleştirir; son karar eşiği yine dev'e göre belirlenir.
+
+Ortak doğrulayıcı başımız (C3) bu sistemlerden daha hafiftir ve RoBERTa'nın \citep{liu2019} ortak sınıflandırıcısına yakındır. Ayrı bir kodlayıcı yerine aynı omurganın ilk belirteç temsilini kullanır ve span başıyla birlikte eğitilir. Harici doğrulayıcımız (C5) ise ayrı bir kodlayıcıyla eğitilen bir tasarımı sınar.
+
+Her iki durumda da odak mimari değil, doğrulayıcı sinyalinin holdout'ta öğrenilen sızıntısız karar kuralına ne kattığıdır. Oysa \citep{zhang2021} ve \citep{hu2019}'de doğrulayıcı katkısı, dev'de ayarlanan eşikle birlikte raporlanır.
+
+Seçici tahmin açısından Varshney vd. \citep{varshney2022investigating}, 17 veri setinde dağılım içi, dağılım dışı ve adversaryal ortamlarda sınanan yöntemlerin hiçbirinin basit MaxProb tabanını tutarlı biçimde geçmediğini bulmuştur. Bu nedenle doğrulayıcının katkısını yalnız eşiği ayarlanmış bir tabana karşı, hem F1 hem risk–kapsama eğrisi (AURC) üzerinden ölçüyoruz.
+
+\subsection{Kalibrasyon, öncel kayması ve belirsizlik}
+
+Guo vd. \citep{guo2017}, modern derin ağların kötü kalibre olduğunu göstermiştir. Yazarların kalibrasyon ölçütü olarak kullandığı ECE, eşit genişlikli kutularda güven ile doğruluk arasındaki farkın ağırlıklı ortalamasıdır. Deneylerinde 15 kutu kullanmış ve Platt ile sıcaklık ölçekleme gibi son işlem yöntemlerinin etkili olduğunu raporlamışlardır \citep{guo2017}.
+
+Kamath vd. \citep{kamath2020}, alan kayması altında seçici QA'yı incelemiştir. \%80 doğrulukta MaxProb \%48,2 kapsama sağlarken ayrı bir kalibratör bu oranı \%56,1'e çıkarmıştır \citep{kamath2020}. Bu bulgu, çekimserlik kararının ham model puanlarından ayrı bir öğrenme problemi olarak ele alınmasını destekler.
+
+Saerens vd. \citep{saerens2002}, sınıf öncelleri değiştiğinde sınıflandırıcı çıktılarını yeniden ayarlayan basit bir EM yöntemi önermiştir. Yöntem hedef kümede etiket gerektirmez; yeni önceli ve sonsalları birlikte kestirir. Biz bu yöntemi SQuAD 2.0'da eğitim ile dev arasındaki no-answer öncel farkına uyguluyoruz.
+
+Lakshminarayanan vd. \citep{lakshminarayanan2017}, bağımsız eğitilmiş ağlardan oluşan toplulukların belirsizlik kestirimini iyileştirdiğini göstermiştir. Topluluğumuz aynı tokenizer'ı paylaşan seed'lerin logitlerini ortalar; böylece son işlem adımı tek modeldekiyle aynı kalır. Berg-Kirkpatrick vd. \citep{bergkirkpatrick2012} ise NLP'de eşleştirilmiş bootstrap testini incelemiştir.
+
+Saerens EM'den sonra etiket kayması kestirimi iki yolda gelişmiştir. BBSE \citep{lipton2018detecting}, hedef önceli kaynak karışıklık matrisini tersine çevirerek kestirir; kalibre bir tahmin edici değil, tersinir bir karışıklık matrisi gerektirir. Alexandari vd. \citep{alexandari2020maximum}, yanlılık düzeltmeli kalibrasyonun (BCTS) ardından uygulanan en çok olabilirlik kestiriminin (MLLS) BBSE'yi ve türevi RLLS'i geçtiğini göstermiştir. Garg vd. \citep{garg2020unified} bu üstünlüğü kuramsal olarak açıklar ve kestirim hatasını sonlu örneklem ve kalibrasyon hatası terimlerine ayırır. Platt + EM kuralımız bu reçetenin tek bir ikili puandaki karşılığıdır; katkımız yeni bir kestirici değil, reçetenin QA çekimserliğinde denetimli bir kayma eğrisiyle sınanmasıdır.
+
+Bu yöntemler p(x | y)'nin sabit kaldığını varsayar. Natural Questions aktarımımız ise RLSbench'in \citep{garg2023rlsbench} incelediği kurguya, yani öncel ile koşullu dağılımın birlikte kaydığı bir ortama karşılık gelir.
+
+Yöntem standartları açısından Dror vd. \citep{dror2018hitchhiker}, NLP'de anlamlılık testlerinin sık atlandığını ya da yanlış kullanıldığını göstermiş ve test seçimi için bir protokol önermiştir. Çoklu karşılaştırmalarda aile içi hata oranını Holm'un \citep{holm1979simple} sıralı ret yöntemiyle denetliyoruz. Van Miltenburg vd. \citep{vanmiltenburg2021preregistering} ön kaydın NLP'de nadiren tartışıldığını belirtip uygulanması için sorular önermiş, Ulmer vd. \citep{ulmer2022experimental} ise ortak deneysel standartlar önermiştir.
+
+\subsection{Adversaryal değerlendirme ve veri artırma}
+
+Jia ve Liang \citep{jia2017}, AddSent ve AddOneSent saldırılarını tanımlamıştır. AddSent soruyu antonim ve varlık değişimiyle bozar, sahte bir cevap üretir ve oluşan cümleyi kitle çalışanlarına düzelttirir. AddOneSent ise insan onaylı aday cümlelerden rastgele birini ekler. Aynı çalışmada AddSent ile eğitilen modelin, konum ve sahte cevap değiştiğinde (AddSentMod) yeniden çöktüğü gösterilmiştir \citep{jia2017}.
+
+Wang ve Bansal \citep{wang2018}, AddSent ile eğitilen modellerin yanıltıcı cümlenin konumu gibi sabit kalıplara aşırı uyabildiğini göstermiştir. Bunu önlemek için cümleyi rastgele konuma yerleştiren ve sahte cevapları çeşitlendiren AddSentDiverse yöntemini önermişlerdir \citep{wang2018}. Bizim artırmalarımız da ekleme konumunu rastgele seçer.
+
+QANet \citep{yu2018}, İngilizce-Fransızca ve İngilizce-Almanca geri çeviriyle paragrafları parafrazlayarak SQuAD verisini artırmıştır. En iyi ayarda dev sonucu 73,6 EM / 82,7 F1'den 75,1 EM / 83,8 F1'e yükselmiştir \citep{yu2018}. Biz geri çeviriyi yalnız sorulara ve OPUS-MT \citep{tiedemann2020} modelleriyle uyguluyoruz; böylece cevap ofsetleri korunur.
+
+Bartolo vd. \citep{bartolo2020}, soruların insanlar tarafından model döngüsünde BiDAF, BERT-Large ve RoBERTa-Large'ı yanıltacak biçimde yazıldığı AdversarialQA kümelerini yayımlamıştır. Bu kümeler, ön kayıtlı ADT'mizde AddSent'ten farklı bir saldırı ailesi olarak kullanılır. Kaushik ve Lipton \citep{kaushik2018} ise SQuAD'ı kısmi girdili tabanlara karşı görece sağlam bulmuştur; bu bulgu, yüzeysel ipuçlarının sınırlı olduğu gözlemimizle uyumludur.
+
+AddSent ve AddOneSent kümeleri tümüyle cevaplanabilirdir; yalnız bu kümelerle ölçülen dayanıklılık, cevap verme yanlılığını görünmez kılabilir. Bu nedenle F1'i çekimserlik ve aralık seçimi bileşenlerine ayırıyor, artırmanın yarattığı cevap verme yanlılığını cevaplanamaz bir adversaryal kontrol kümesiyle görünür kılıyoruz.
+
+Bu çalışmalar daha genel bir kısayol öğrenme çerçevesine oturur. Geirhos vd. \citep{geirhos2020shortcut}, standart ölçütlerde başarılı olup zor koşullarda çöken karar kurallarını ``kısayol'' olarak adlandırmıştır. Ko vd. \citep{ko2020look}, cevap konumunun öngörülebilir olduğu eğitim verisinde çıkarımsal QA modellerinin konum kısayolu öğrendiğini göstermiştir; Wang ve Bansal'ın \citep{wang2018} dikkat dağıtıcı konumuna ilişkin uyarısı bunun adversaryal karşılığıdır. Bize en yakın güncel çalışmada Tran ve Kretchmar \citep{tran2024towards}, cevaplanamaz sorularla eğitilen modellerin dağılım kayması ve adversaryal saldırılar karşısında kırılgan olduğundan yola çıkarak yeni bir kayıp fonksiyonu ve bağlama rastgele konumda eklenen ``sentetik'' ikinci cevaplar önermiştir; ablasyonlarında adversaryal dayanıklılık kazancı kayıptan değil sentetik cevaplardan gelir. Bu, zor dikkat dağıtıcı artırmamıza (C6) yakın bir veri müdahalesidir. Bizim çalışmamız ayrıca karar katmanını sızıntısız biçimde ayarlar ve dayanıklılık kazancını altın cümlesi silinmiş cevaplanamaz kontrollerdeki çekimserlikle birlikte ölçer.
+
+\section{Yöntem}\label{sec:3}
+
+Şekil~\ref{fig:1} yöntemin genel akışını özetler. Aşağıdaki tanımlar deney kodundaki işlemlerin birebir karşılığıdır. Temel ilke şudur: karar parametreleri resmî geliştirme (dev) kümesinin etiketlerini hiçbir aşamada görmez.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/sekil1_deney_hatti.png}
+\caption{Deney hattı: veri bölmeleri, eğitim, topluluk ve sızıntısız karar kuralları. Kesikli yol, artırma kullanmayan C1–C3 yapılandırmalarını gösterir. Vurgulu kutudaki karar parametreleri dev etiketlerini görmez.}
+\label{fig:1}
+\end{figure}
+
+\subsection{Görev, omurga ve doğrulayıcı başı}
+
+Her örnek x = (q, c, A) üçlüsüdür: q soru, c bağlam paragrafı, A altın cevap kümesidir. Cevaplanamaz sorularda A boştur ve no-answer etiketi y = 1'dir. Sistem ya c içinden bir karakter aralığı döndürür ya da boş dizge vererek çekimser kalır.
+
+Soru ve bağlam tek bir dizide kodlanır. Dizi, en büyük uzunluğu 384 belirteç olan ve ardışık olanları 128 belirteç örtüşen (stride) kayan pencerelere bölünür; pencere kümesi W(x) ile gösterilir. İlk altın cevap pencerenin bağlam bölümüne tamamen sığıyorsa $a_{w}$ = 1 olur. Aksi hâlde $a_{w}$ = 0 olur ve iki konum da [CLS]'ye atanır.
+
+Omurgalar bert-base-uncased, roberta-base, DeBERTaV3-base ve DeBERTaV3-large'dır. Span başı, her $h_{t}$ temsilinden başlangıç ve bitiş logitleri üreten tek bir doğrusal katmandır. Adaylar en yüksek 20 başlangıç ve 20 bitiş logitinden kurulur. Bunlardan uzunluğu en çok 30 belirteç olanlar tutulur.
+
+\[
+\adjustbox{max width=\columnwidth}{$\displaystyle 
+\begin{gathered}
+s_w(i,j) = S^{w}_i + E^{w}_j \\
+\hat{s}(x) = \max_{w \in W(x)} \max_{(i,j) \in \mathcal{C}_w} s_w(i,j) \\
+s_{\varnothing}(x) = \min_{w \in W(x)} \left( S^{w}_{0} + E^{w}_{0} \right) \\
+d(x) = s_{\varnothing}(x) - \hat{s}(x)
+\end{gathered}
+$}
+\]
+
+Null puanı her pencerenin ilk konumundan hesaplanır ve pencereler arasındaki en küçük değer alınır. Temel karar istatistiği d, null puanı ile en iyi aralık puanı arasındaki farktır. Pozitif d çekimser kalma yönünde kanıt sayılır.
+
+Ortak doğrulayıcı başı (C3) $g_{\phi}$, ilk belirteç temsili $h_{0}$ üzerinde çalışır. Katmanları sırasıyla Dropout(0,1), Linear(H$\rightarrow$H), Tanh, Dropout(0,1) ve Linear(H$\rightarrow$1)'dir. Pencere logiti $u_{w}$, cevabın o pencerede tam olarak bulunup bulunmadığını kodlar. Cevaplanabilir bir sorunun cevabı içermeyen pencereleri de negatif örnek sayılır.
+
+\[
+\adjustbox{max width=\columnwidth}{$\displaystyle 
+\begin{gathered}
+u_w = g_{\phi}(h^{w}_{0}) \\
+v(x) = \max_{w \in W(x)} u_w \\
+\mathcal{L}(\theta,\phi) = \tfrac{1}{2}\left[ \mathrm{CE}(S, i^{*}) + \mathrm{CE}(E, j^{*}) \right] + \lambda \, \mathrm{BCE}\left( \sigma(u_w), a_w \right)
+\end{gathered}
+$}
+\]
+
+$\lambda$ = 0 iken model standart Hugging Face QA ince ayar tabanına eşdeğerdir. Bu koşularda eğitilmemiş başın çıktısı hiçbir kararda kullanılmaz. Ana deneylerde $\lambda$ = 0,5'tir.
+
+\subsection{Çekimserlik kararı ve kalibrasyon}
+
+Resmî SQuAD 2.0 F1'i cevaplanamaz sorularda yalnızca boş tahmini doğru sayar. Bu nedenle toplam F1, iki alt kümenin oranlarıyla ağırlıklandırılmış bir toplamdır. p = P(y = 1 | x) olsun; f de soru cevaplanabilirse verilen aralığın beklenen F1'i olsun. Beklenen F1'i en büyükleyen kural şudur:
+
+\[
+\adjustbox{max width=\columnwidth}{$\displaystyle 
+\begin{gathered}
+\mathrm{F1} = (1-\pi)\,\mathrm{F1}_{\mathrm{HasAns}} + \pi\,\mathrm{Acc}_{\mathrm{NoAns}} \\
+\text{çekimser kal} \iff p(x) > \frac{f(x)}{1 + f(x)}
+\end{gathered}
+$}
+\]
+
+f $\le$ 1 olduğundan optimal olasılık eşiği en fazla 0,5'tir. Öncel $\pi$ değişirse optimal eşik de kayar; bu yüzden kaynakta ayarlanan eşik hedefte alt-optimal kalır. Bütün kurallar r(x) > $\tau$ olduğunda çekimser kalır. Kurallar yalnızca r ile $\tau$'nun hangi veriden belirlendiği bakımından ayrılır.
+
+\textbf{Eşik seçimi.} $\tau$, makale-ayrık holdout kümesi H üzerinde toplam F1'i en büyükleyen aday değerdir. Adaylar puanın tekil değerleri ile iki uç değerdir. Aday sayısı 4000'i aşarsa 4000 eşit aralıklı yüzdelik kullanılır.
+
+\textbf{Default ve tuned.} Default kural standart tabanın davranışıdır: r = d ve $\tau$ = 0 alınır, veriden hiçbir parametre öğrenilmez. Tuned kural da r = d kullanır, fakat $\tau$'yu holdout'ta seçer. AS1'in temel karşılaştırması bu iki kural arasındadır.
+
+\textbf{Platt ölçekleme.} d, holdout üzerinde tek değişkenli lojistik regresyonla no-answer olasılığına dönüştürülür \citep{guo2017}. L2 cezalı negatif log-olabilirlik ($\lambda_{2}$ = 10\ensuremath{^{-3}}), Newton-Raphson yöntemiyle en çok 500 yinelemede en küçüklenir. $\alpha$ > 0 iken platt kuralının kararları, aday ızgarasındaki fark dışında tuned ile çakışır. Bu kuralın asıl işlevi kalibre bir p(x) üretmektir.
+
+\[
+\adjustbox{max width=\columnwidth}{$\displaystyle 
+\begin{gathered}
+z(x) = \alpha\, d(x) + \beta \\
+p(x) = \sigma(z(x)) \\
+(\alpha,\beta) = \arg\min \sum_{x \in H} \ell\big(y, \sigma(z)\big) + \tfrac{\lambda_2}{2}\lVert(\alpha,\beta)\rVert^2
+\end{gathered}
+$}
+\]
+
+\textbf{Öncel uyarlaması (platt+ls).} Platt olasılıkları holdout önceli $\pi_{s}$ altında kalibredir. Hedef öncel $\pi_{t}$, Saerens vd. \citep{saerens2002} EM yönteminin ikili logit biçimiyle ve etiket kullanılmadan kestirilir:
+
+\[
+\adjustbox{max width=\columnwidth}{$\displaystyle 
+\begin{gathered}
+z_t(x) = z(x) - \mathrm{logit}(\pi_s) + \mathrm{logit}(\hat{\pi}_t) \\
+\hat{\pi}_t^{(k+1)} = \frac{1}{|V|} \sum_{x \in V} \sigma\Big( z(x) - \mathrm{logit}(\pi_s) + \mathrm{logit}(\hat{\pi}_t^{(k)}) \Big)
+\end{gathered}
+$}
+\]
+
+Yineleme $\pi_{s}$ ile başlar ve en çok 100 adım sürer. İki adım arasındaki fark 10\ensuremath{^{-7}}'nin altına inince durur. Kestirim [10\ensuremath{^{-4}}; 1 $-$ 10\ensuremath{^{-4}}] aralığına kırpılır ve karar $z_{t}$ > 0 koşuluyla verilir. Kural geçişlidir, yani hedef kümenin girdilerini etiketsiz olarak görür. 0,5 eşiği f = 1 özel durumuna karşılık gelir; f < 1 iken cevap verme yönünde hafif yanlıdır.
+
+\textbf{Doğrulayıcı füzyonu.} d ve v, holdout üzerinde iki değişkenli lojistik regresyonla birleştirilir. Optimizasyon ve eşik araması Platt ile aynıdır. verifier+ls kuralı bu logite öncel uyarlaması uygular. Füzyon yalnızca $\lambda$ > 0 koşularında hesaplanır. $w_{2}$ katsayısı, doğrulayıcının d'ye kattığı ek bilginin (AS3) doğrudan göstergesidir.
+
+\[
+\adjustbox{max width=\columnwidth}{$\displaystyle 
+z_{\mathrm{fus}}(x) = w_1\, d(x) + w_2\, v(x) + b
+$}
+\]
+
+\textbf{Oracle.} r = d alınır ve $\tau$ doğrudan dev'de F1'i en büyükleyecek biçimde seçilir. Bu seçim \citep{rajpurkar2018,devlin2019,zhang2021,hu2019} çalışmalarındaki raporlama uygulamasına karşılık gelir. Oracle bir yöntem değildir; test etiketlerini kullanan iyimser bir üst sınırdır ve tablolarda ayrıca işaretlenir.
+
+\subsection{Veri artırma}
+
+Artırma yalnızca train\_\allowbreak{}main bölmesine uygulanır, holdout makaleleri kullanılmaz. Üretilen örnekler özgün eğitim örnekleriyle karıştırılır.
+
+\textbf{C4: kolay artırma.} Cevaplanabilir örneklerin \%25'ine başka bir makaleden alınmış gerçek bir cümle eklenir. Cümle 3000 adaylık bir havuzdan seçilir: altın cevabı içermeyen ve soruyla içerik sözcüğü örtüşmesi en büyük olan cümle alınır. Ayrıca soruların \%25'i opus-mt modelleriyle \citep{tiedemann2020} Almancaya ve yeniden İngilizceye çevrilerek parafraz edilir. Bu işlem cevaplanamaz sorularda etiket gürültüsü üretebilir. Gerçek cümle kullanan bu saldırgan, Jia ve Liang'ın \citep{jia2017} AddSent yönteminden daha zayıftır. AddSent soruyu bozarak konuya özgü sahte bir cümle üretir ve bu cümleler insanlarca düzeltilir. Wang ve Bansal'ın \citep{wang2018} konum ipucu uyarısı nedeniyle ekleme konumu rastgele seçilir.
+
+\textbf{C6: zor dikkat dağıtıcı.} C6, C4'ün başarısız olduğu görüldükten, yani ilk sonuçlardan sonra tasarlanmıştır; bu nedenle keşifseldir. Sınanan hipotez şudur: model konu dışı cümleleri konu uyumsuzluğu yoluyla kolayca ayırt etmiş olabilir. Üretim hattı, AddSent'e \citep{jia2017} dayanan AddSentDiverse yöntemini \citep{wang2018} izler. spaCy varlık tanıma ile train\_\allowbreak{}main'den bir varlık havuzu kurulur.
+
+Her cevaplanabilir örneğe dört adım uygulanır. (i) Sorudaki varlıklar aynı türden başka değerlerle değiştirilir. Sayılar ve yıllar kaydırılır, soru sözcüğü korunur. Hiçbir öğe değişmezse örnek atlanır; bu kural, dikkat dağıtıcının altın etiketi istemeden geçersiz kılma riskini azaltır. (ii) Altın cevapla aynı türden ve bağlamda geçmeyen sahte bir cevap üretilir. (iii) Bozulmuş soru, wh-şablonlarıyla sahte cevabı içeren bir bildirim cümlesine çevrilir. (iv) Bu cümle rastgele bir cümle sınırına eklenir ve ofsetler doğrulanır. Soru, altın cevap ve etiket değişmez.
+
+train\_\allowbreak{}main'deki cevaplanabilir örneklerin \%25'i seçildiğinde 20.599 aday elde edilir (türetilmiş). Bunlardan 14.529'u yazılır; atlananların 5.826'sında bozulacak varlık yoktur. İnsan düzeltmesi yapılmaz, zıt anlam bozmaları uygulanmaz ve gürültü oranı sistematik olarak ölçülmemiştir. Eğitim kümesi 137.770 örneğe çıkar (türetilmiş). Bu \%11,8'lik büyüme (türetilmiş) ikincil bir karıştırıcıdır.
+
+\textbf{Adversaryal kalibrasyon (advcal).} Aynı hat, holdout'taki cevaplanabilir soruların dikkat dağıtıcılı kopyalarını $H_{\mathrm{adv}}$ kümesine yazar; 4.423 adaydan 2.669 örnek elde edilir. platt-advcal ve verifier-advcal kuralları lojistik modeli ve eşiği H yerine H\ensuremath{^{+}} üzerinde öğrenir. $H_{\mathrm{adv}}$'de çekimser kalmanın F1'i sıfır olduğundan yanlış çekimserlik doğrudan cezalandırılır.
+
+\[
+\adjustbox{max width=\columnwidth}{$\displaystyle 
+\begin{gathered}
+H^{+} = H \cup H_{\mathrm{adv}} \\
+\mathbf{r}(x) = \begin{cases} d(x) & \text{platt-advcal} \\ [\,d(x),\; v(x)\,] & \text{verifier-advcal} \end{cases}
+\end{gathered}
+$}
+\]
+
+H\ensuremath{^{+}}'daki cevaplanamaz oranı \%27,24'tür (türetilmiş), holdout önceli ise \%37,51'dir. Bu yüzden kural, yapısı gereği cevap vermeye itilir. advcal kurallarına öncel uyarlaması uygulanmaz. C2 ve C3 koşuları holdout\_\allowbreak{}adv kümesinden önce tamamlanmıştır; C5/\allowbreak{}E5 birleştirmesi de bu kümeyi okuyucu tarafında bulamaz. Bu nedenlerle advcal kuralları yalnızca C6 ve E6 için raporlanır.
+
+\textbf{C7: cevaplanamaz ikizler.} C6'daki zor örneklerin tamamı cevaplanabilirdir. Bu yüzden model ``dikkat dağıtıcı varsa cevap başka bir cümlededir'' kuralını hiçbir karşı örnekle sınanmadan öğrenebilir. C7, her zor örnek için özgün bağlamdan altın cevabı içeren cümleleri siler ve aynı dikkat dağıtıcıyı rastgele bir sınıra yerleştirir. 14.529 zor örnekten 12.729 ikiz üretilir, 1.800 örnek atılır ve eğitim kümesi 150.499 örneğe çıkar. Diğer bütün ayarlar C6 ile aynıdır. Örnek sayısındaki \%9,2'lik artış (türetilmiş) ve eğitimdeki cevaplanamaz oranının değişmesi karıştırıcıdır; bu iki etki ikizlerin etkisinden ayrıştırılmamıştır.
+
+\subsection{Harici doğrulayıcı (C5) ve topluluk}
+
+Ortak doğrulayıcı başı (C3) null puanına ek bilgi taşımıyorsa, bunun nedeni span başlarıyla paylaşılan kodlayıcı olabilir. C5 bu olasılığı sınamak için ilk sonuçlardan sonra tasarlanmış ve yeni koşulardan önce sabitlenmiştir; dolayısıyla keşifseldir. Doğrulayıcı ayrı bir DeBERTaV3-base kodlayıcıyla ve yalnızca pencere düzeyindeki BCE kaybıyla eğitilir.
+
+\[
+\adjustbox{max width=\columnwidth}{$\displaystyle 
+\begin{gathered}
+\mathcal{L}_{\mathrm{ext}}(\psi, \phi') = \mathrm{BCE}\left( \sigma(u^{\mathrm{ext}}_w), a_w \right) \\
+v_{\mathrm{ext}}(x) = \max_{w \in W(x)} u^{\mathrm{ext}}_w \\
+z^{\mathrm{C5}}_{\mathrm{fus}}(x) = w_1\, d(x) + w_2\, v_{\mathrm{ext}}(x) + b
+\end{gathered}
+$}
+\]
+
+Okuyucu olarak aynı seed ile eğitilmiş ve değiştirilmemiş C2 kullanılır; örnek kimliklerinin özdeş olduğu denetlenir. d değişmediği için default, tuned, platt, platt+ls ve oracle sonuçları C2 ile aynıdır. C5'i C2'den yalnızca harici puanla kurulan verifier ve verifier+ls kuralları ayırır.
+
+C5, Retro-Reader'ın \citep{zhang2021} kabataslak okuma modülüne benzer, ancak ondan ayrılır. Retro-Reader puanları sabit ağırlıklarla toplar ve eşiği dev'de seçer \citep{zhang2021}; C5 ise pencere etiketleri ve holdout'ta öğrenilen füzyon kullanır. Read + Verify'dan \citep{hu2019} farklı olarak doğrulayıcımız aday cevabı görmez. C5'in parametre sayısı C2'nin yaklaşık iki katıdır (mimariden türetilmiş).
+
+Topluluk, aynı tokenizer'ı paylaşan K koşunun pencere düzeyindeki başlangıç, bitiş ve doğrulayıcı logitlerinin aritmetik ortalamasıdır. Ortalanan logitler aynı son işlemden geçer ve karar kuralları topluluğun kendi holdout tahminleri üzerinde yeniden öğrenilir. Olasılık ortalayan derin topluluklardan \citep{lakshminarayanan2017} farkı, logit uzayında çalışmasıdır. E5'te E2 okuyucusu üç harici doğrulayıcının ortalamasıyla birleştirilir.
+
+Tablo~\ref{tab:1} bütün yapılandırmaları özetler. Yalıtılmış karşılaştırmalar şunlardır: omurga için C1$\rightarrow$C2, doğrulayıcı için C2$\rightarrow$C3, kolay artırma için C3$\rightarrow$C4, harici doğrulayıcı için C2$\rightarrow$C5 ve zor artırma için C3$\rightarrow$C6. C4$\rightarrow$C6 farkı yalıtılmış değildir, çünkü dikkat dağıtıcı türüyle birlikte parafraz da değişir.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabularx}{\textwidth}{l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}Xl>{\raggedright\arraybackslash}X}
+\toprule
+\makecell[l]{A. Kod \\ (ilk tur)} & Omurga & Doğrulayıcı ($\lambda$) & Artırma & Seed & Tasarım zamanı \\
+\midrule
+C0 & bert-base-uncased & yok (0) & yok & 1 & planlı \\
+C1 & roberta-base & yok (0) & yok & 3 & planlı \\
+C2 & DeBERTaV3-base & yok (0) & yok & 3 & planlı \\
+C3 & DeBERTaV3-base & ortak baş (0,5) & yok & 3 & planlı \\
+C4 & DeBERTaV3-base & ortak baş (0,5) & kolay: gerçek cümle + geri çeviri & 3 & planlı \\
+L1 & DeBERTaV3-large & ortak baş (0,5) & yok & 1 & planlı \\
+E1–E4 & C1–C4 ile aynı & C1–C4 ile aynı & C1–C4 ile aynı & 3 koşu & planlı \\
+C5 & DeBERTaV3-base, iki ayrı kodlayıcı & harici (yalnız BCE; okuyucu 0) & yok & 3 & keşifsel \\
+C6 & DeBERTaV3-base & ortak baş (0,5) & zor dikkat dağıtıcı & 3 & keşifsel \\
+E5, E6 & C5, C6 ile aynı & C5, C6 ile aynı & C5, C6 ile aynı & 3 (+3) koşu & keşifsel \\
+C3\_r, C6\_r & DeBERTaV3-base & ortak baş (0,5) & C3, C6 ile aynı & 3 + 3 & ön kayıtlı (ADT) \\
+C7 & DeBERTaV3-base & ortak baş (0,5) & zor dikkat dağıtıcı + cevaplanamaz ikiz & 3 & ön kayıtlı \\
+C2\_r & DeBERTaV3-base & yok (0) & yok & 3 & ikincil, betimsel \\
+\bottomrule
+\end{tabularx}}
+\caption{Yapılandırmalar ve tasarım zamanı (keşifsel: 2026-10-09 yöntem revizyonu, ilk sonuçlardan sonra; ön kayıtlı: 2026-10-10); ikinci (2026-10-18) ve üçüncü (2026-10-27) ön kayıtla eklenen kollar son satırlardadır, bu satırlarda parantez içindeki sayılar eğitim örneği sayısıdır; N6–N5 boyutları türetilmiştir}
+\label{tab:1}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabularx}{\textwidth}{l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}Xl>{\raggedright\arraybackslash}X}
+\toprule
+B. Kod (ikinci ve üçüncü tur) & Omurga & Doğrulayıcı ($\lambda$) & Artırma & Seed & Tasarım zamanı \\
+\midrule
+C3+dup & DeBERTaV3-base & ortak baş (0,5) & C6 kaynak örneklerinin değiştirilmemiş kopyası (137.770) & 3 & ön kayıtlı, 2026-10-18 \\
+C6-son & DeBERTaV3-base & ortak baş (0,5) & zor dikkat dağıtıcı, hep paragraf sonunda (137.770) & 3 & ön kayıtlı, 2026-10-18 \\
+C6-tip & DeBERTaV3-base & ortak baş (0,5) & zor dikkat dağıtıcı, zıt sınıfta sahte cevap (137.943) & 3 & ön kayıtlı, 2026-10-18 \\
+R00 & DeBERTaV3-base & ortak baş (0,5) & C6 + 12.729 kopya, ikiz yok (150.499) & 3 & ön kayıtlı, 2026-10-18 \\
+R25 & DeBERTaV3-base & ortak baş (0,5) & C6 + 3.182 ikiz + 9.547 kopya (150.499) & 3 & ön kayıtlı, 2026-10-18 \\
+R50 & DeBERTaV3-base & ortak baş (0,5) & C6 + 6.364 ikiz + 6.365 kopya (150.499) & 3 & ön kayıtlı, 2026-10-18 \\
+C3-large & DeBERTaV3-large & ortak baş (0,5) & yok & 3 & ön kayıtlı, 2026-10-18 \\
+C6-large & DeBERTaV3-large & ortak baş (0,5) & zor dikkat dağıtıcı & 3 & ön kayıtlı, 2026-10-18 \\
+C2, C3, C6, C7 (seed 45–46) & C2, C3, C6, C7 ile aynı & C2, C3, C6, C7 ile aynı & C2, C3, C6, C7 ile aynı & +2 (toplam 5) & ön kayıtlı, 2026-10-18 \\
+LLM-Z & Qwen2.5-7B-Instruct, 4-bit NF4 & yok; çekimserlik = \texttt{unanswerable} çıktısı & yok; sıfır örnekli istem & 1 (açgözlü) & ön kayıtlı, 2026-10-27 \\
+LLM-F & LLM-Z ile aynı & LLM-Z ile aynı & yok; üç örnekli istem & 1 (açgözlü) & ön kayıtlı (ikincil), 2026-10-27 \\
+N3 & DeBERTaV3-base & ortak baş (0,5) & yok; NQ eğitim verisi (76.090) & 3 & ön kayıtlı, 2026-10-27 \\
+N6 & DeBERTaV3-base & ortak baş (0,5) & NQ + 2.884 zor dikkat dağıtıcı (78.974) & 3 & ön kayıtlı, 2026-10-27 \\
+N7 & DeBERTaV3-base & ortak baş (0,5) & N6 + 2.397 cevaplanamaz ikiz (81.371) & 3 & ön kayıtlı, 2026-10-27 \\
+N5 & DeBERTaV3-base & ortak baş (0,5) & N6 + 1.198 ikiz + 1.199 kopya (81.371) & 3 & ön kayıtlı, 2026-10-27 \\
+\bottomrule
+\end{tabularx}}
+\addtocounter{table}{-1}\caption{(devam)}
+\end{table}
+
+\subsection{İkinci tur revizyon kolları}
+
+İkinci tur kolları, C6 kazancını hangi bileşenin ürettiğini ve C7'nin AddSent bedelinin ikizlerden mi, büyüyen eğitim kümesinden mi geldiğini her seferinde tek bir değişkeni değiştirerek yalıtmak için tasarlanmıştır. Bütün kollar 2026-10-18 tarihli ikinci ön kayıtta, hiçbir model çıktısı görülmeden tanımlanmıştır (Bölüm 4.4). Base kolların tümü C6 ile aynı omurgayı (DeBERTaV3-base), doğrulayıcı başını ($\lambda$ = 0,5), hiperparametreleri ve karar kuralını kullanır; aralarındaki tek fark eğitim verisidir. Large kollar ise karşılıklarından yalnızca omurgada ayrılır.
+
+Mekanizma kolları (aile A3) C6'yı tek bir yönden değiştirir. \textbf{C3+dup}, C6'nın 14.529 kaynak örneğini dikkat dağıtıcı eklemeden, değiştirilmemiş kopyalar olarak ekler. Böylece C6 ile aynı boyuta (137.770 örnek) ulaşır ve yalnızca veri miktarını yalıtır. \textbf{C6-son}, aynı 14.529 dikkat dağıtıcıyı her zaman paragraf sonuna yerleştirir ve konum çeşitliliğini yalıtır.
+
+\textbf{C6-tip}, C6 üreticisini aynı 20.599 aday üzerinde çalıştırır, ancak sahte cevabı altın cevapla zıt sınıftan seçer: altın cevap sayısalsa sahte cevap sayısal olmayan bir varlıktır, sayısal değilse sayısal bir varlıktır. Üretici rastgele sayı akışını farklı tükettiği için sahte cevap türüyle birlikte bozma değerleri, ekleme konumları ve yazılan örnek alt kümesi de yeniden çekilir. Bu nedenle C6-tip cevap türünü tam olarak yalıtmaz. Üretimde 14.702 örnek yazılmış ve eğitim kümesi 137.943 örneğe ulaşmıştır. Bu boyut, model çıktısı görülmeden ön kaydın Sapmalar bölümüne işlenmiştir.
+
+İkiz oranı kolları (aile A4), toplam boyutu C7'deki 150.499 örnekte sabitler ve ikiz oranını r değiştirir. R00, C6'ya 12.729 kaynak örnek kopyası ekler ve hiç ikiz içermez. R25 3.182 ikiz ile 9.547 kopya, R50 ise 6.364 ikiz ile 6.365 kopya ekler. r = 1 durumu mevcut C7'dir. İkiz alt kümeleri iç içedir (seed 13).
+
+Bu tasarım, Bölüm 3.3'te C7 için belirtilen karıştırıcıyı kısmen giderir: boyut sabittir, ama ikizler cevaplanamaz, kopyalar cevaplanabilir olduğundan eğitimdeki cevaplanamaz oranı r ile birlikte değişir ve bu iki etki ayrıştırılamaz. Planlanan dördüncü ablasyon (C6-düşük: soruyla düşük örtüşmeli dikkat dağıtıcı), temiz bir uygulaması tanımlanamadığı için ön kayıtta, sonuç görülmeden çıkarılmıştır (Ek materyal, Bölüm S-Q2.1).
+
+Aynı ön kayıt iki genişletme daha içerir. C3-large ve C6-large, C3 ve C6'nın DeBERTaV3-large karşılıklarıdır. C2, C3, C6 ve C7 ise seed 45 ve 46 ile beş seed'e genişletilmiştir.
+
+\subsection{Üçüncü tur kolları: LLM taban çizgisi ve NQ'da eğitim}
+
+Üçüncü tur kolları 2026-10-27 tarihli üçüncü ön kayıtta tanımlanmıştır; o sırada hiçbir görev çıktısı görülmemişti (Bölüm 4.5). Tur iki soruyu sınar (AS5). Birincisi, sıfır örnekli, talimatla ayarlanmış üretken bir modelin aynı kontrollerde kodlayıcılara göre nerede durduğudur. İkincisi, C6 ve C7 bulgularının ikinci bir eğitim verisinde yinelenip yinelenmediğidir.
+
+\textbf{LLM taban çizgisi.} Model, açık ağırlıklı Qwen2.5-7B-Instruct'tır \citep{qwen2024qwen25}; lisansı Apache-2.0'dır. Ağırlıklar bitsandbytes ile 4-bit NF4 \citep{dettmers2023qlora} biçiminde yüklenir, hesaplama bf16'da yapılır. Sistem tek koşu olarak raporlanır.
+
+Kod çözme açgözlüdür (do\_\allowbreak{}sample = False) ve en çok 32 yeni belirteç üretilir. Model \texttt{generation\_\allowbreak{}\allowbreak{}config.\allowbreak{}\allowbreak{}json} dosyasındaki tekrar cezasını (1,05) devralır, bu ceza da etkindir. Z ve F bu ayarı paylaşır (Sapma 5).
+
+İstem, modelin sohbet şablonuyla kurulur. Sistem ve kullanıcı iletileri \texttt{llm\_\allowbreak{}\allowbreak{}eval.\allowbreak{}\allowbreak{}py}'deki metinle birebir aynıdır. Süslü parantezler yer tutucudur:
+
+\begin{Verbatim}[breaklines,breakanywhere,breaksymbolleft={},fontsize=\scriptsize]
+[system]
+You are an extractive reading-comprehension system. Answer the question with a short span copied word for word from the passage. If the passage does not contain the answer, reply with exactly: unanswerable. Reply with the answer only.
+
+[user]
+Passage: {context}
+Question: {question}
+Answer:
+\end{Verbatim}
+
+Sıfır örnekli Z istemi (birincil) yalnız bu iki iletiyi içerir. Üç örnekli F istemi (ikincil), sistem iletisinden sonra üç kullanıcı–asistan çifti ekler. Asistan yanıtı ilk altın cevaptır, cevaplanamaz örnekte ise \texttt{unanswerable} sözcüğüdür.
+
+Örnekler train\_\allowbreak{}main'in en çok 120 sözcüklük bağlamlarından seed 2026 ile çekilir. Bunların 2'si cevaplanabilir, 1'i cevaplanamazdır ve sıraları karıştırılır.
+
+Üretilen metin kırpılır ve yalnız ilk satırı değerlendirilir. İlk satır boşsa tahmin boş dizgedir, yani çekimserliktir. İlk satır noktalama dışında yalnız \texttt{unanswerable} içeriyorsa da öyledir (büyük/\allowbreak{}küçük harf duyarsız).
+
+Diğer çıktılar resmî SQuAD 2.0 normalizasyonuyla puanlanır. İlk satırın paragrafta normalizasyonsuz alt dizgi olarak geçme oranı da kaydedilir. Bu oran yalnız raporlanır, puanı etkilemez.
+
+LLM'de çekimserlik bir eşikle değil, modelin kendi çıktısıyla verilir. Holdout'ta uydurulacak bir puan olmadığından eşik, kalibrasyon ve öncel uyarlaması uygulanmaz. Kodlayıcılar Bölüm 3.2'deki kurallarını korur, yani sistemler olduğu gibi karşılaştırılır.
+
+Ön kayıtlı kümeler dev2000, AddSent, T3b, T4b, T5b, T7b ve NQ hedef-test'tir. dev2000, resmî dev'in iki sınıfından \texttt{RandomState(2026)} ile yerine koymadan çekilir. Sorulardan 1.001'i cevaplanamazdır; bu sayı round(2.000 $\cdot$ 5.945 / 11.873) ile dev oranından türetilmiştir.
+
+H13c'de kodlayıcı tahminleri aynı 2.000 soruya kısıtlanır. İstemler karakter uzunluğuna göre sıralanır ve sol dolguyla toplu işlenir. Ön kayıtlı Z koşusu bu kümelerde sabit 8'lik toplu işle yapılmıştır.
+
+F'de ve sonradan eklenen keşifsel Z koşularında bir belirteç bütçesi uygulanır: toplu iş boyu $\times$ en uzun istem $\le$ 4.096 belirteç (Sapma 3 ve 4). Qwen2.5'in ön eğitim verisinde SQuAD ya da NQ metinleri bulunabilir; bunu denetleyemedik. Bu bulaşma olasılığı Bölüm 6.4'te ele alınır.
+
+\textbf{NQ'da eğitim kolları.} İkinci turdaki B3 (Bölüm 4.4), SQuAD'da eğitilmiş saklı modelleri yeniden eğitmeden NQ'ya aktarmıştı. Bu tasarım, C6 kazancının ve T3b yanlılığının SQuAD'a özgü olup olmadığını ayırt edemez. Üçüncü turda aynı reçete NQ eğitim verisiyle baştan uygulanır.
+
+N3, N6, N7 ve N5 sırasıyla C3, C6, C7 ve R50'nin karşılıklarıdır. Omurga (DeBERTaV3-base), doğrulayıcı başı ($\lambda$ = 0,5), Bölüm 4.2 hiperparametreleri ve seed'ler (42–44) aynıdır; ağırlıklar saklanır. Fark yüklenen veridedir: \texttt{-{}\allowbreak{}-{}\allowbreak{}base\_\allowbreak{}\allowbreak{}train} train\_\allowbreak{}main yerine nq\_\allowbreak{}train\_\allowbreak{}main'i, \texttt{-{}\allowbreak{}-{}\allowbreak{}base\_\allowbreak{}\allowbreak{}holdout} SQuAD holdout'u yerine nq\_\allowbreak{}holdout'u yükler.
+
+Karar kuralı (füzyon ve F1'i en büyükleyen eşik) nq\_\allowbreak{}holdout'ta uydurulur. Öncel uyarlaması uygulanmaz. NQ test kümeleri \texttt{-{}\allowbreak{}-{}\allowbreak{}extra\_\allowbreak{}\allowbreak{}eval} ile değerlendirilir.
+
+SQuAD dev, AddSent ve T3b'ye aktarım ön kayıtlı ikincil sonuçlardır ve betimsel olarak raporlanır. Diğer aile dışı kümelerdeki tahminler de yalnız betimseldir.
+
+Artırmada \texttt{augment\_\allowbreak{}\allowbreak{}hard.\allowbreak{}\allowbreak{}py -{}\allowbreak{}-{}\allowbreak{}rows\_\allowbreak{}\allowbreak{}jsonl} kipi kaynak satırları NQ'dan okur. Cevaplanabilir örneklerin \%25'i, yani 6.631 örnek, seed 11 ile aday seçilir. Üretici bu adayların 2.884'üne dikkat dağıtıcı yazabilmiştir (Bölüm 4.5).
+
+Üretici ve sahte cevap türü eşleşmesi C6 ile aynıdır. Varlık havuzu, NQ satırlarındaki tekil bağlamlar karıştırıldıktan sonra ilk 4.000'inden kurulur ve holdout çıktısı üretilmez. Havuz bir Python kümesinden listeye çevrilir. Bu yüzden PYTHONHASHSEED sabitlenmeden bit düzeyinde yeniden üretilemez; üretilen artırma dosyaları paylaşılır (Sapma 5).
+
+\texttt{build\_\allowbreak{}\allowbreak{}nq\_\allowbreak{}\allowbreak{}aug.\allowbreak{}\allowbreak{}py} ikizleri C7 mantığıyla kurar. Altın cevaplı cümleler silinir ve aynı dikkat dağıtıcı rastgele bir cümle sınırına yerleştirilir (seed 12). Üç durumda ikiz atılır: hiçbir cümle silinmezse, hiç cümle kalmazsa ya da altın metin kalan bağlamda yine geçerse.
+
+N5'te ikizlerin yarısı seed 13 ile seçilir. Kalan ikizlerin yerine kaynak örneğin değiştirilmemiş kopyası konur, böylece N5 ile N7 aynı boyuttadır. Eğitim kümeleri N3'te 76.090, N6'da 78.974, N7 ile N5'te 81.371 örnektir; son üç boyut türetilmiştir. N5'te 1.198 ikiz ve 1.199 kopya vardır; bu sayılar koddaki yuvarlamadan türetilmiştir.
+
+\section{Deney Kurulumu}\label{sec:4}
+
+Ana metin, tam sürümdeki ayrıntılara ``Ek materyal'' göndermesiyle başvurur. Örneğin ``Ek materyal, Tablo S16'' tam sürümün 16 numaralı tablosunu, ``Ek materyal, Bölüm S7.6'' ise tam sürümün 7.6 numaralı bölümünü gösterir.
+
+\subsection{Veri ve bölmeler}
+
+Veri, Hugging Face rajpurkar/\allowbreak{}squad\_\allowbreak{}v2 dağıtımından yüklenir \citep{hfsquadv2}. Test kümesi gizli olduğundan bütün sonuçlar dev'de raporlanır. Eğitim kümesindeki 442 makalenin 22'si seed 13 ile makale-ayrık holdout olarak ayrılır. Kalan 420 makale train\_\allowbreak{}main bölmesini oluşturur.
+
+Holdout yalnızca eşik, Platt, füzyon ve kaynak öncel parametreleri için kullanılır. Bölme makale düzeyinde yapıldığından paragraf düzeyinde sızıntı oluşmaz. Ön işlemede soruların baş ve son boşlukları kırpılır. Ofseti altın metinle örtüşmeyen 8 eğitim cevabı da düzeltilir. Tablo~\ref{tab:2} bölmeleri ve kullanım amaçlarını verir.
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabularx}{\textwidth}{l>{\raggedright\arraybackslash}Xrrr>{\raggedright\arraybackslash}X}
+\toprule
+Bölme & Kaynak & Makale & Soru & Cevaplanamaz & Kullanım \\
+\midrule
+train\_main & eğitim, \%95 makale & \mbox{420} & \mbox{123.241} & \mbox{40.843 (\%33,14)} & eğitim, artırma kaynağı \\
+holdout & eğitim, \%5 makale & \mbox{22} & \mbox{7.078} & \mbox{2.655 (\%37,51)} & eşik, kalibrasyon, kaynak öncel \\
+validation & resmî dev & \mbox{35} & \mbox{11.873} & \mbox{5.945 (\%50,07)} & yalnızca raporlama (oracle hariç) \\
+AddSent & Adversarial SQuAD \citep{jia2017} & \mbox{–} & \mbox{3.560} & \mbox{0} & dayanıklılık \\
+AddOneSent & Adversarial SQuAD \citep{jia2017} & \mbox{–} & \mbox{1.787} & \mbox{0} & dayanıklılık \\
+nq\_train\_main & NQ eğitim, \%95 belge & \mbox{–} & \mbox{76.090} & \mbox{49.563 (\%65,14)} & N kollarının eğitimi, artırma kaynağı \\
+nq\_holdout & NQ eğitim, \%5 belge & \mbox{–} & \mbox{3.910} & \mbox{2.507 (\%64,12)} & N kollarında füzyon ve eşik \\
+dev2000 & resmî dev, sınıf katmanlı & \mbox{–} & \mbox{2.000} & \mbox{1.001} & LLM–kodlayıcı karşılaştırması (H13c) \\
+NQ-temiz & NQ hedef-test & \mbox{3.459} & \mbox{3.746} & \mbox{1.817 (\%48,51)} & H13d, H14d \\
+NQ-D & NQ-temiz cevaplanabilirleri + varyant & \mbox{–} & \mbox{1.632 (816 grup)} & \mbox{0} & H14a, H14e \\
+NQ-T3b & altın cümle silinmiş + dikkat dağıtıcı & \mbox{–} & \mbox{677} & \mbox{677} & H14b, H14c, H14e \\
+NQ-T3a & altın cümle silinmiş, dikkat dağıtıcısız & \mbox{–} & \mbox{677} & \mbox{677} & betimsel kontrol \\
+\bottomrule
+\end{tabularx}}
+\caption{Veri bölmeleri ve kullanım amaçları. AddSent ve AddOneSent soru sayıları yayımlanan veri dosyalarından alınmıştır.}
+\label{tab:2}
+\end{table}
+
+AS2'deki öncel kayması deneyi, holdout ve dev öncelleri arasındaki farka dayanır. Adversaryal kümeler SQuAD 1.1 dev örneklerinden türetildiği için bütün soruları cevaplanabilirdir \citep{jia2017}. Bu kümelerin soru sayılarının resmî boyutlarla eşleştiği denetlenmiştir.
+
+\subsection{Eğitim ayrıntıları}
+
+Bütün modeller AdamW ile 2 epoch eğitilir; etkin yığın boyutu 32'dir. Öğrenme oranı base modellerde 3e-5, DeBERTaV3-large'da 1e-5'tir. Etkin yığın base modellerde 16 $\times$ 2, large modelde 4 $\times$ 8 gradyan biriktirmeyle elde edilir. Isınma oranı \%10'dur, ardından doğrusal azalma uygulanır. Ağırlık çürümesi 0,01, gradyan kırpma normu 1,0'dır ve bf16 autocast kullanılır.
+
+Hiperparametre araması ve dev'e dayalı model seçimi yapılmaz. Seed'ler 42, 43 ve 44'tür; B1'de ayrıca 45 ve 46 kullanılır. C0 ve L1 tek seed ile eğitilir. Seed Python, NumPy ve PyTorch üreteçlerine birlikte uygulanır (hiperparametrelerin tam listesi: Ek materyal, Tablo S5).
+
+Deneyler tek bir NVIDIA RTX A4000 (16 GB) üzerinde koşulmuştur. Sistemde Intel i9-10900X işlemci, 128 GB RAM ve Windows 11 bulunur. Large modelde gradyan kontrol noktası kullanılır. Yazılım ortamı PyTorch 2.5.1 (CUDA 11.8) ve transformers 4.44.2'dir (Ek materyal, Tablo S4).
+
+\subsection{Değerlendirme, istatistik ve ön kayıt}
+
+EM ve F1 resmî SQuAD 2.0 normalizasyonuyla hesaplanır. Ayrıca HasAns F1, NoAns doğruluğu, çekimser kalma oranı ve +ls kurallarında kestirilen öncel raporlanır. ECE, olasılık üreten kurallar için 15 eşit genişlikli kutuyla hesaplanır; Guo vd. \citep{guo2017} tanımının ikili sürümüdür.
+
+Belirsizlik, dev soruları üzerinde 1000 örneklemli yüzdelik bootstrap ile ölçülür. Bütün kurallar ve sistemler seed 0 ile üretilen aynı indeks matrisini paylaşır; bu nedenle aralıklar eşleştirilmiştir \citep{bergkirkpatrick2012}. Farkın \%95 GA'sı sıfırı içermiyorsa fark anlamlı sayılır. İlk tur GA'larına çoklu karşılaştırma düzeltmesi uygulanmamıştır; ikinci ve üçüncü tur kararları Holm sonrasıdır (Bölüm 4.4 ve 4.5). Bu nedenle alt sınırı sıfıra çok yakın ilk tur farkları temkinle okunmalıdır. İki sınırlılık daha vardır: oracle aralığı iyimserdir ve holdout tabanlı kuralların aralıkları eşik kestirimindeki belirsizliği içermez (iç içe bootstrap: Bölüm 5.10). Seed değişkenliği üç seed'in ortalaması ve standart sapmasıyla verilir.
+
+AddSent ve AddOneSent, 1.000 orijinal soru ile bunların sırasıyla 2.560 ve 787 varyantını içerir. Adversaryal F1 Jia ve Liang'ın \citep{jia2017} protokolünü izler. Her orijinal soru için orijinal ve varyantlar arasındaki en kötü F1 alınır ve bunların ortalaması hesaplanır. Kural holdout'ta öğrenilir ($\lambda$ > 0 ise füzyon, değilse platt) ve öncel uyarlaması uygulanmaz. Çekimserlik orijinaller ve varyantlar için ayrı ayrı raporlanır.
+
+\textbf{Aile dışı test (ADT).} ADT ön kaydı 2026-10-10'da, hiçbir yeni sonuç görülmeden yazılmıştır. Karşılaştırma birimi, ağırlıkları kaydedilerek yeniden eğitilen ve aynı seed'i paylaşan C3\_\allowbreak{}r $\rightarrow$ C6\_\allowbreak{}r çiftleridir. Yeni kümelerde hiçbir parametre uydurulmaz; kural yalnızca holdout'ta öğrenilir.
+
+Dört test kümesi parametresiz ve deterministik biçimde kurulur. T1 (AddSentPrepend), AddSent dikkat dağıtıcısını paragraf başına taşır (3.560 soru). Paragraf başı konumu C6 eğitiminde de görüldüğünden T1, AddSentMod'dan \citep{jia2017} daha zayıf bir testtir. T2, AdversarialQA'nın \citep{bartolo2020} dbidaf, dbert ve droberta doğrulama bölmelerinden oluşur (3.000 soru, tümü cevaplanabilir). T3a'da AddSent orijinallerinden altın cümle silinir (838 soru). T3b'de aynı silme varyantlara uygulanır ve dikkat dağıtıcı korunur (2.243 soru). Bu iki kümede doğru davranış çekimser kalmaktır.
+
+\[
+\adjustbox{max width=\columnwidth}{$\displaystyle 
+\begin{gathered}
+\Delta_s = m(\mathrm{C6}_s) - m(\mathrm{C3}_s) \\
+H \text{ desteklenir} \iff \forall s \in \{42, 43, 44\}:\; \mathrm{GA}^{\mathrm{alt}}_{95}(\Delta_s) > \delta_H \\
+\delta_{H1} = 0,\;\; \delta_{H2} = -1{,}0,\;\; \delta_{H3} = -5
+\end{gathered}
+$}
+\]
+
+H1, T1'de C6'nın C3'ten üstün olduğunu öne sürer. H2 (T2 F1) ve H3 (T3b çekimserliği) daha-kötü-olmama hipotezleridir. Bir hipotez ancak üç seed'in üçünde de ölçütü sağlarsa desteklenmiş sayılır. Ön kayıtlı replikasyon denetimi, ilk turdaki C3 $\rightarrow$ C6 AddSent farkının (en az +18 F1) yeniden eğitilen koşularda da her seed'de görülmesini şart koşar.
+
+\textbf{C7 ön kaydı.} C7 ön kaydı da 2026-10-10 tarihlidir, ancak ADT'nin yalnızca seed 42 sonucu görüldükten sonra yazılmıştır. Dolayısıyla müdahalenin tasarımı veriden etkilenmiştir. Hipotezler ise seed 43 ve 44 ADT sonuçlarından ve bütün C7 sonuçlarından önce sabitlenmiştir. H4a: T3b çekimserliğinde C7, C3'ten 5 puandan fazla düşük değildir. H4b: AddSent'te C7, C3'ü geçer ve C6'nın en çok 3 F1 gerisinde kalır. H4c: T1'de C7, C3'ü geçer. H4d: dev F1'inde C7, C3'ten 0,5 F1'den fazla kötü değildir.
+
+İkizler ile T3b aynı yapım ailesinden geldiği için H4a ``aynı yapımda genelleme'' olarak okunmalıdır. Topluluklar, T3a ve ikincil C2\_\allowbreak{}r kolu karar ölçütüne girmez; yalnızca betimsel olarak raporlanır (Ek materyal, Bölüm S7.6).
+
+\subsection{İkinci ön kayıt: yeni test kümeleri, ikinci veri seti ve istatistik}
+
+İkinci ön kayıt 2026-10-18 tarihlidir; SHA-256 özeti deney kuyruğu başlamadan önce saklanmıştır. Yazıldığı anda makalenin mevcut sonuçları (C0–C7, E1–E6, ADT, C2\_\allowbreak{}r) ile yeni test kümelerinin yalnızca üretim istatistikleri biliniyordu; Bölüm 3.5'teki kolların ve aşağıdaki kümelerin hiçbir model çıktısı kayıttan önce görülmemiştir. Sonradan yapılan her değişiklik tarih ve gerekçesiyle Sapmalar bölümüne yazılmış, hipotez metinleri değiştirilmemiştir \citep{vanmiltenburg2021preregistering}; kaydın tam metni Ek materyal, Bölüm S-Q2.1'dedir.
+
+Hipotezler yedi aileye ayrılır. A1 kontrollü öncel kaymasını (H5), A2 aile dışı saldırıları (H6–H7), A3 C6 mekanizmasını (H8), A4 ikiz oranı takasını (H9) sınar. B1 seed genişletmesini (H10), B2 ölçeği (H11), B3 ikinci veri setini (H12) kapsar.
+
+\textbf{Test ve karar kuralı.} Fark yine B $-$ A olarak tanımlanır. Birim tek sorudur; gruplu adversaryal kümelerde (AddSent, T1, T4–T7) birim orijinal soru grubudur ve grubun en kötü F1'i alınır. Eşleştirilmiş bootstrap \citep{bergkirkpatrick2012} B = 2.000 örneklemle ve seed 0 ile yapılır. Her hipotez için $\delta$ marjına karşı tek yönlü bir bootstrap p değeri hesaplanır ve Holm–Bonferroni düzeltmesi \citep{holm1979simple} her aile içinde, her seed için ayrı uygulanır:
+
+\[
+\adjustbox{max width=\columnwidth}{$\displaystyle 
+\begin{gathered}
+p = \frac{1 + \#\{\Delta^{*}_{b} \le \delta\}}{B + 1} \\
+B = 2000 \\
+\text{Holm: } p_{(k)} \le \frac{\alpha}{m - k + 1}\ \ (k = 1, \ldots, m),\ \ \alpha = 0{,}05
+\end{gathered}
+$}
+\]
+
+Üst sınır hipotezlerinde sayım \#\{$\Delta$* $\ge$ $\delta$\} ile yapılır. Bir hipotez, Holm sonrası her seed'de anlamlıysa desteklenmiş sayılır (3/3; B1'de 5/5); karşılaştırılabilirlik için düzeltmesiz \%95 GA'lar da verilir. A1 hipotezleri p değeriyle değil, çekiliş yüzdeliği ve öncel hatasıyla tanımlandığından bu ailede Holm uygulanamaz (ön kayıtta açıkça yazılmamış, tanımlardan çıkan bir yorum); B3'ün kararı da tanımı gereği düzeltmesiz GA alt sınırına dayanır.
+
+A2–A4 ile B1'de karar kuralı önceki turla aynıdır: doğrulayıcılı koşularda holdout'ta uydurulan füzyon, doğrulayıcısız koşularda platt. A1, B3, iç içe bootstrap ve ECE analizlerinde ise bütün kurallar yalnızca d puanı (Platt) üzerinde kurulur.
+
+\textbf{Kontrollü öncel kayması (A1).} Dev kümesi, sınıf koşullu ve yerine koyarak örneklemeyle $\pi_{t}$ $\in$ \{0,1; 0,2; \ldots{}; 0,9\} düzeylerinde, düzey başına 4.000 soruluk 200 ortak çekilişle yeniden kurulur; p(x | y) sabit kaldığından etiket kayması varsayımı kurgu gereği sağlanır. Kollar planlı C2 ve C3 koşularının (seed 42–44) saklı tahminleri, kaynak öncel holdout önceli $\pi_{s}$ = \%37,51'dir. Hipotezli karşılaştırma tuned ile platt+ls arasındadır; BBSE \citep{lipton2018detecting}, izotonik kalibrasyon + EM, gerçek öncelle düzeltme ve oracle betimseldir (tek bir ikili puanda BCTS + EM \citep{alexandari2020maximum} platt+ls ile çakışır). H5a, |$\pi_{t}$ $-$ $\pi_{s}$| $\ge$ 0,20 olan beş düzeyin ($\pi_{t}$ $\in$ \{0,1; 0,6; 0,7; 0,8; 0,9\}) her birinde platt+ls $-$ tuned farkının çekilişler arası 2,5. yüzdeliğinin sıfırı aşmasını; H5b, $\pi_{t}$ $\ne$ 0,4 olan her düzeyde EM kestiriminin ortalama mutlak hatasının kayma büyüklüğü |$\pi_{s}$ $-$ $\pi_{t}$|'den küçük olmasını öngörür (ikisi de 6/6 koşu).
+
+\textbf{Aile dışı kümeler (A2).} Yeni kümeler, en az bir varyantı olan AddSent orijinallerinden deterministik biçimde (seed 2026) kurulur ve her biri C6 üreticisinde bulunmayan bir bozma içerir. T4 (494 soru) sorudaki ilk nicelik bildirmeyen sıfatı WordNet antonimiyle değiştirip aynı türde sahte cevaplı bildirim cümlesini paragraf sonuna ekler; T5 (1.986) Jia ve Liang'ın \citep{jia2017} AddAny yöntemine benzeyen, uyarlamalı olmayan 10 sözcüklük dil bilgisi dışı bir dizi ekler; T6 (2.889) soruyu İngilizce–Almanca–İngilizce geri çeviriyle \citep{tiedemann2020} değiştirir (özgün soruyla aynı kalan ya da uzunluk oranı [0,5; 2] dışına düşen çeviriler reddedilir); T7 (698) sözcük örtüşmesi (Jaccard) en çok 0,5 olan iki insan onaylı AddSent dikkat dağıtıcısı ekler. T4b, T5b ve T7b (209 / 835 / 310 soru) aynı dikkat dağıtıcıları korur ve altın cevabı içeren cümleleri siler; bu karşıt küme benzeri cevaplanamaz kontrollerde \citep{gardner2020evaluating} doğru davranış çekimser kalmaktır. T4'ün bildirim şablonu C6 üreticisiyle aynı koddan geldiği için T4'teki aile dışılık iddiası yalnızca antonim bozmasıyla sınırlıdır.
+
+\textbf{İkinci veri seti (B3).} Aday sırasının ilki olan Natural Questions \citep{kwiatkowski2019natural} dev kümesi (7.830 soru) seçilmiş, dönüştürme kuralları model çıktısı görülmeden sabitlenmiştir: en az iki değerlendiricinin kısa cevap verdiği ve uzun cevabı üst düzey bir paragraf olan sorular cevaplanabilir (cevaplar o paragraftaki bütün kısa cevaplar), beş değerlendiricinin hiçbirinin uzun cevap vermediği sorular cevaplanamaz sayılır; ikincilerde bağlam, soruyla en çok içerik sözcüğü paylaşan üst düzey paragraftır. Dışlamalardan sonra (en büyüğü 1.986 belirsiz ya da yalnız uzun cevaplı soru; bütün sayımlar Ek materyal, Bölüm S-Q2.1'de) 2.437 cevaplanabilir ve 2.240 cevaplanamaz soru kalır; belge düzeyindeki \%20 / \%80 bölme (seed 2026) 931 soruluk hedef-holdout (\%45,44 cevaplanamaz) ve 3.746 soruluk hedef-test (\%48,51; $\pi_{s}$'den farkı 11,0 puan) verir.
+
+Yeniden eğitim yapılmaz; C2\_\allowbreak{}r ve C3\_\allowbreak{}r'nin (seed 42–44) saklı ağırlıkları kullanılır. tuned ve platt+ls SQuAD holdout'unda uydurulur; platt+ls ayrıca EM'i hedef-test girdileri üzerinde etiketsiz çalıştırır. Hedef-holdout etiketleriyle seçilen eşik (tuned-hedef) yalnızca referanstır. H12a, platt+ls'in hedef-test F1'inde tuned'dan 0,5 F1'den fazla kötü olmamasını (GA alt > $-$0,5), H12b ise |$\hat{\pi}_{t}$ $-$ $\pi_{t}$| < |$\pi_{s}$ $-$ $\pi_{t}$| koşulunu öngörür (ikisi de 6/6 koşu).
+
+\textbf{Seed genişletme (B1) ve ölçek (B2).} B1, C2, C3, C6 ve C7'yi seed 45 ve 46 ile beş seed'e çıkarır; seed 42–44, ilk turda ADT için ağırlıkları saklanarak yeniden eğitilen koşulardır. H10a ve H10b, C3 $\rightarrow$ C6 AddSent kazancının (GA alt > 0) ve T3b çekimserlik kaybının (GA üst < 0) 5/5 seed'de yinelenmesini; H10c, önceki H4b-ii'nin (C6 $\rightarrow$ C7 AddSent, GA alt > $-$3) yinelenmesini öngörür (ön kayıtta tutması beklenmemiştir). B2, önceki turla aynı large eğitim ayarlarıyla (Bölüm 4.2) C3-large ile C6-large'ı seed 42–44'te karşılaştırır: H11a AddSent F1'inde üstünlüğü (GA alt > 0), H11b T3b çekimserliğinde yanlılığın sürdüğünü (GA üst < 0), H11c dev F1'inde daha-kötü-olmamayı (GA alt > $-$0,5) öngörür.
+
+\textbf{İstatistik yükseltmesi ve veri kalitesi.} Önceki ön kayıtlı aileler (H1–H4d) B = 2.000 ve Holm düzeltmesiyle yeniden sınanır. Eşik kestirimindeki belirsizlik için iç içe bootstrap uygulanır: holdout 500 kez yeniden örneklenir, tuned eşiği, Platt ve EM her seferinde yeniden uydurulur ve her uyum 500 dev yeniden örnekleminin tamamında değerlendirilir (250.000 değer). Seçici QA için risk–kapsama eğrisinin altındaki alan (AURC; risk, cevap verilen sorulardaki ortalama F1'in tümleyeni) ve ECE'nin kutu duyarlılığı (10, 15, 20 eşit genişlikli ve 15 eşit kütleli kutu) hesaplanır. Veri kalitesi için rastgele 200 C6 dikkat dağıtıcısı ve 200 T3b sorusu hazır bir NLI modeliyle keşifsel olarak denetlenir (öncül: dikkat dağıtıcı ya da kalan bağlam; hipotez: altın cevapla bildirim cümlesine çevrilmiş soru; içerim olasılığı 0,5'i aşan örneklerin oranı Wilson \%95 aralığıyla); ön kayıtlı iki değerlendiricili insan denetimi (Cohen $\kappa$) yapılmamıştır.
+
+\textbf{Uygulama sapmaları.} Sonuçlar görüldükten sonra yapılan kod denetiminde bulunan iki sapma (NQ dönüştürmesinde üst düzey paragraf denetimi ve iç içe bootstrap'ın 500 $\times$ 500 düzeni) düzeltilmiştir: dönüştürülen NQ dosyaları bayt düzeyinde aynı çıkmış, anlamlı kazanç/\allowbreak{}kayıp sayıları değişmemiş, aralık sınırları en çok 0,14 puan oynamıştır (Ek materyal, Bölüm S-Q2.1).
+
+\subsection{Üçüncü ön kayıt: LLM kıyaslaması ve NQ'da eğitim}
+
+Üçüncü ön kayıt 2026-10-27 tarihlidir. SHA-256 özeti aynı gün 09:13:59'da, ilk görev çıktısından önce saklanmıştır (ilk 16 hane 9EB396F7D12F685E; tam değer: Ek materyal, Bölüm S-Q3.6). Kayıt anında ilk iki turun bütün sonuçları biliniyordu. LLM ile yalnız görev verisi içermeyen bir yükleme testi (``Say OK.'') yapılmıştı.
+
+Test ve karar kuralı Bölüm 4.4'tekiyle aynıdır. B = 2.000 örneklemli eşleştirilmiş bootstrap seed 0 ile yapılır ve p tek yönlüdür. Holm \citep{holm1979simple} aile içinde ve seed başına uygulanır, destek için 3/3 seed gerekir.
+
+Birimler kümeye göre değişir. AddSent ve NQ-D'de birim orijinal soru grubudur ve grubun en kötü F1'i alınır. T3b, NQ-T3b ve NQ-T3a'da birim soru başına çekimserliktir. dev2000 ile NQ hedef-test'te ise birim soru başına F1'dir.
+
+\textbf{Aile C1 (İP10: LLM kıyaslaması).} C1'deki C2, C3 ve C6 kodlayıcıları, ağırlıkları saklanmış \texttt{\_\allowbreak{}\allowbreak{}r} koşularıdır (seed 42–44). LLM tek bir sistemdir ve her seed'in kodlayıcısıyla aynı sorular üzerinde eşleştirilir. Bu yüzden C1'de 3/3 ölçütü yalnız kodlayıcıların seed değişkenliğini yansıtır.
+
+Holm H13a–c'ye uygulanır, betimsel H13d Holm dışında kalır. Hipotezler ön kayıttaki metinle aktarılmıştır (Z: sıfır örnekli LLM istemi):
+
+\begin{itemize}
+\item \textbf{H13a (LLM'de de AddSent kırılganlığı):} AddSent adversaryal F1'inde Z, C6'nın gerisindedir: C6 $\rightarrow$ Z GA üst < 0.
+\item \textbf{H13b (LLM'de de dikkat dağıtıcılı cevap verme yanlılığı):} T3b çekimserliğinde Z, C3'ün gerisindedir: C3 $\rightarrow$ Z GA üst < 0.
+\item \textbf{H13c (temiz başarım):} dev2000 F1'inde Z, C2'nin gerisindedir: C2 $\rightarrow$ Z GA üst < 0.
+\item \textbf{H13d (alan aktarımı):} NQ hedef-test F1'inde Z ile SQuAD'da eğitilmiş C2 arasında yön ön kaydedilmez; iki yönlü \%95 GA raporlanır (betimsel).
+\item İkincil (betimsel): F istemi; çıktının paragrafta birebir geçme oranı; çekimserlik oranları; T4b/T5b/T7b.
+\end{itemize}
+
+\textbf{Aile C2 (İP11: NQ'da eğitim).} Karşılaştırmalar aynı seed'li kol çiftleri arasındadır. Kod, H14e'nin iki bileşenini Holm ailesine ayrı testler olarak sokar, bu yüzden seed başına altı test vardır. H14e ancak iki bileşen de 3/3 sağlanırsa desteklenir. Bu, ön kayıtta açıkça yazılmamış, tanımdan çıkan bir yorumdur.
+
+\begin{itemize}
+\item \textbf{H14a (kazanç ikinci veri setinde yinelenir):} NQ-D adversaryal F1, N3 $\rightarrow$ N6: GA alt > 0.
+\item \textbf{H14b (yanlılık yinelenir):} NQ-T3b çekimserlik, N3 $\rightarrow$ N6: GA üst < 0.
+\item \textbf{H14c (ikizler yanlılığı giderir):} NQ-T3b çekimserlik, N3 $\rightarrow$ N7: GA alt > $-$5.
+\item \textbf{H14d (temiz başarım korunur):} NQ-temiz F1, N3 $\rightarrow$ N6: GA alt > $-$0,5.
+\item \textbf{H14e (ara oran):} N7 $\rightarrow$ N5 NQ-T3b çekimserlik GA alt > $-$5 \textbf{ve} N3 $\rightarrow$ N5 NQ-D adversaryal F1 GA alt > 0 (birlikte, 3/3).
+\item İkincil (betimsel): NQ-T3a; NQ modellerinin SQuAD dev, AddSent ve T3b'ye aktarımı; C6/C7'nin (SQuAD) NQ-D ve NQ-T3b'deki değerleri.
+\end{itemize}
+
+\textbf{NQ eğitim verisinin dönüşümü.} \texttt{build\_\allowbreak{}\allowbreak{}nq\_\allowbreak{}\allowbreak{}train.\allowbreak{}\allowbreak{}py} NQ eğitim bölmesini \citep{kwiatkowski2019natural} akış hâlinde okur. Bölüm 4.4'teki dev kurallarını tek değerlendiriciye uyarlar. Cevaplanabilir örnekte kısa cevap vardır, uzun cevap üst düzey bir \texttt{<P>} adayıdır ve kısa cevap bu paragrafın içindedir.
+
+Cevaplanamaz örnekte uzun cevap yoktur. Bağlam olarak soruyla en çok içerik sözcüğü paylaşan üst düzey \texttt{<P>} adayı alınır.
+
+Uzunluk süzgeci bağlam seçildikten sonra uygulanır. Bağlam 20–400 sözcük aralığının dışındaysa başka paragraf aranmaz, örnek atılır. Ön kayıt bu sınırı ``belirteç'' olarak yazar. Kod ise boşlukla ayrılmış sözcük sayar; NQ bağlamları belirteçler boşlukla birleştirilerek kurulduğundan ikisi pratikte eşdeğerdir.
+
+Akış 80.000 örnek tutulunca durmuştur; bu noktaya kadar 106.893 ham örnek işlenmiştir. Sayaç durma denetiminden önce arttığı için kayıt dosyası 106.894 gösterir. En büyük dışlama yalnız uzun cevaplı örneklerdir (14.431).
+
+Bunları uzun cevabı üst düzey paragraf olmayan örnekler (9.056) izler. Ardından uzunluk sınırı dışındaki örnekler (2.045) ve evet/\allowbreak{}hayır örnekleri (1.300) gelir. Uygun paragrafı olmayan 61 örnek de dışlanmıştır.
+
+Belgelerin \%5'i başlık düzeyinde seed 13 ile holdout'a ayrılır. Sonuçta nq\_\allowbreak{}train\_\allowbreak{}main 76.090 örnektir (\%65,14 cevaplanamaz). nq\_\allowbreak{}holdout ise 3.910 örnektir (\%64,12 cevaplanamaz).
+
+Hedef-test önceli \%48,51 olduğundan eğitim önceli 16,63 puan yüksektir (türetilmiş). Ön kayıt bu kaymayı öngörmemişti. Kural nq\_\allowbreak{}holdout'ta öncel uyarlaması olmadan uydurulduğu için kayma bütün N kollarına taşınır.
+
+Kaymanın olası bir nedeni etiketleme farkıdır. Dev dönüşümünde bir soru, beş değerlendiricinin hiçbiri uzun cevap vermemişse cevaplanamaz sayılır. Eğitimde ise tek değerlendiricinin uzun cevap vermemesi yeter; bu açıklamayı sınamadık.
+
+\textbf{NQ test kümeleri.} Kümeler, eğitimde kullanılmayan NQ hedef-test'ten türetilir (NQ-temiz, 3.746 soru). \texttt{build\_\allowbreak{}\allowbreak{}nq\_\allowbreak{}\allowbreak{}aug.\allowbreak{}\allowbreak{}py}, hedef-test'in 1.929 cevaplanabilir sorusuna aynı üreticiyi seed 2027 ve \%100 oranla uygular. Dikkat dağıtıcı yalnız 816 soruda (\%42,3, türetilmiş) üretilebilmiştir; atlananların 1.085'inde bozulabilir öğe yoktur.
+
+NQ-D, 816 orijinal ve 816 varyanttan oluşur (1.632 satır, 816 grup). Ön kayıt NQ-D'yi ``aynı aile'' testi sayar, çünkü üretici eğitimdekiyle aynıdır. Bu kipte varlık havuzu test sorularının kendi bağlamlarından kurulur.
+
+NQ-T3b'de altın cevaplı cümleler orijinal bağlamdan silinir. Varyantın dikkat dağıtıcısı rastgele bir cümle sınırına yeniden eklenir (\texttt{Random(2027)}). Ön kayıt metni silmenin varyantta yapılacağını söyler. SQuAD T3b'de dikkat dağıtıcının konumu korunur, burada korunmaz (Sapma 5).
+
+NQ-T3a aynı silmeyi dikkat dağıtıcı eklemeden uygular. İkizlerdeki üç atma koşulu burada da geçerlidir; silme 677 soruda başarılı olmuştur. İki küme 677'şer cevaplanamaz soru içerir ve ölçüt çekimserliktir.
+
+\textbf{Sayfa örtüşmesi.} NQ eğitim verisi ile NQ hedef-test aynı Wikipedia sayfalarını paylaşabilir. Bu örtüşme kayıttan önce denetlenmemişti. Test sayfalarının 1.907/3.459'u eğitimde de geçer ve bu sayfalarda 2.171/3.746 soru vardır.
+
+Bu soruların 1.007'sinde bağlam, eğitimdeki bir bağlamla birebir aynıdır. C2 ailesi ve H13d, 1.575 soruluk sayfa-ayrık bir alt kümede yeniden hesaplanır. Bu, ön kayıtsız bir duyarlılık analizidir; ön kayıtlı kararlar tam kümeden verilir (Sapma 5).
+
+\textbf{Eğitim artırmasının kapsamı.} Üretici 6.631 adaydan 2.884 zor örnek yazmıştır (\%43,5, türetilmiş). Atlananların 3.692'sinde bozulabilir öğe yoktur. SQuAD'da bu oran 20.599 adaydan 14.529 örnekti (\%70,5, türetilmiş; Bölüm 3.3).
+
+Üç atma koşulu 487 ikizi düşürmüş, 2.397 ikiz kurulmuştur. aug\_\allowbreak{}nq\_\allowbreak{}pair ile aug\_\allowbreak{}nq\_\allowbreak{}ratio50 5.281'er satırdır. aug\_\allowbreak{}nq\_\allowbreak{}pair'in \%45,39'u cevaplanamazdır (türetilmiş).
+
+\textbf{Sapmalar.} Kayıttan sonra beş not eklenmiştir. Hipotez metinleri ve eşikler değiştirilmemiştir.
+
+\begin{enumerate}
+\item \textit{2026-10-27, model seçimi (görev çıktısı görülmeden).} Yükleme testi 33 saniyede başarıyla tamamlanmış, en çok 5,92 GB GPU belleği kullanılmıştır. Yedek model Qwen2.5-3B-Instruct devreye girmemiştir. Ağırlıkların bir kısmı aynı depo ve revizyondan (\texttt{main}) ayrıca indirilmiş, model yerel klasörden yüklenmiştir; bu bir kayıt notudur.
+\item \textit{2026-10-27, NQ veri sayımları (NQ kollarının çıktısı görülmeden).} Bu bölümdeki NQ sayımları ve öngörülmemiş öncel kayması bu notta kayıtlıdır. Küçük kümelerin GA'ları genişleteceği belirtilmiştir.
+\item \textit{2026-10-27, F için toplu iş boyu (teknik).} F koşusu dev2000'de GPU belleğini aşmış ve çıktı yazılmamıştır. Bunun üzerine belirteç bütçesi eklenmiştir; istem, örnekler ve puanlama değişmemiştir. Z eski sabit toplu iş boyuyla (8) tamamlanmıştı ve yeniden koşulmamıştır. Dolgudan kaynaklanabilecek sayısal etkiyi ölçmedik. F, NQ eğitimi bittikten sonra koşulmuştur.
+\item \textit{2026-10-28, ön kayıtsız ek analizler (C2 sonuçları görüldükten sonra).} SQuAD'da eğitilmiş C3\_r, C6\_r ve C7\_r, saklı ağırlıklarıyla yeniden eğitilmeden NQ-D, NQ-T3b ve NQ-T3a'da tahmin üretir. C6\_r ve C7\_r ayrıca NQ-temiz'de değerlendirilir. LLM Z ve F, aynı istem ve puanlamayla NQ-D, NQ-T3b ve NQ-T3a'da değerlendirilir. Bu LLM koşuları belirteç bütçesiyle yapılmış ve Z'nin \texttt{args.\allowbreak{}\allowbreak{}json} dosyasının üzerine yazmıştır. Ön kayıtlı Z'nin sabit toplu işle koşulduğu, kuyruk zaman çizelgesinden ve Z günlüğünden izlenebilir. Bu not uzunluk süzgecinin sözcükle uygulandığını da kaydeder.
+\item \textit{2026-10-28, kod denetimi notları ve duyarlılık analizi (bütün sonuçlar görüldükten sonra).} Not şu maddeleri içerir: tekrar cezası (1,05) etkindir; NQ-T3b kuruluşu ön kayıt metninden farklıdır; C1 kodlayıcıları \texttt{\_\allowbreak{}\allowbreak{}r} koşularıdır; H14e'nin bileşenleri ayrı testlerdir; varlık havuzu PYTHONHASHSEED olmadan bit düzeyinde yeniden üretilemez; sayfa örtüşmesi ölçülmüş ve sayfa-ayrık alt kümede duyarlılık analizi yapılmıştır. Sapma 4 de düzeltilmiştir: C6\_r ve C7\_r'nin NQ-D ile NQ-T3b değerleri ön kayıtlı ikincil (betimsel) sonuçlardır; C3\_r'nin değerleri, C6\_r ile C7\_r'nin NQ-T3a değerleri, C6\_r ile C7\_r'nin NQ-temiz değerleri ve LLM'in NQ-D/T3b/T3a değerleri keşifseldir. Sapma 2 ve 3 yazıldığında Z'nin görev çıktısı diskteydi.
+\end{enumerate}
+
+\section{Sonuçlar}\label{sec:5}
+
+Temiz sonuçların tümü resmî SQuAD 2.0 geliştirme (dev) kümesinden (11.873 soru) alınmıştır. Tek koşu sonuçları, üç seed (42, 43, 44) ile elde edilen koşuların ortalaması $\pm$ örneklem standart sapması (ss) olarak verilir; topluluklar ve L1 tek değerdir. Bir fark, eşleştirilmiş bootstrap ile hesaplanan \%95 güven aralığı (GA) sıfırı içermediğinde anlamlı sayılır. İlk tur GA'larına çoklu karşılaştırma düzeltmesi uygulanmamıştır; ikinci ve üçüncü tur kararları Holm sonrasıdır (Bölüm 4.4 ve 4.5).
+
+\subsection{Temiz başarım ve topluluk}
+
+Tablo~\ref{tab:3}, karar kurallarına göre temiz F1 değerlerini verir. Oracle sütunu eşiği dev'de seçer, bu nedenle yalnızca iyimser bir üst sınırdır. C5 ve E5, C2 ve E2 ile aynı okuyucu tahminlerini paylaşır; yalnızca d'yi kullanan kurallarda değerleri tanım gereği aynıdır.
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xrrrrr}
+\toprule
+Yapılandırma & default & tuned & platt+ls & verifier & oracle \\
+\midrule
+C0 BERT-base & \mbox{73,57} & \mbox{73,35} & \mbox{73,92} & \mbox{–} & \mbox{74,56} \\
+C1 RoBERTa-base & \mbox{82,89 $\pm$ 0,12} & \mbox{83,15 $\pm$ 0,21} & \mbox{82,95 $\pm$ 0,06} & \mbox{–} & \mbox{83,51 $\pm$ 0,08} \\
+C2 DeBERTaV3-base & \mbox{88,45 $\pm$ 0,32} & \mbox{88,44 $\pm$ 0,19} & \mbox{88,57 $\pm$ 0,27} & \mbox{–} & \mbox{88,87 $\pm$ 0,10} \\
+C3 + doğrulayıcı & \mbox{88,41 $\pm$ 0,21} & \mbox{88,57 $\pm$ 0,27} & \mbox{88,57 $\pm$ 0,16} & \mbox{88,60 $\pm$ 0,25} & \mbox{88,92 $\pm$ 0,17} \\
+C4 + doğrulayıcı + kolay artırma & \mbox{88,22 $\pm$ 0,11} & \mbox{88,56 $\pm$ 0,26} & \mbox{88,43 $\pm$ 0,07} & \mbox{88,57 $\pm$ 0,11} & \mbox{88,75 $\pm$ 0,10} \\
+C5 C2 okuyucu + harici doğrulayıcı & \mbox{88,45 $\pm$ 0,32} & \mbox{88,44 $\pm$ 0,19} & \mbox{88,57 $\pm$ 0,27} & \mbox{88,56 $\pm$ 0,06} & \mbox{88,87 $\pm$ 0,10} \\
+C6 + doğrulayıcı + zor artırma & \mbox{88,52 $\pm$ 0,07} & \mbox{88,64 $\pm$ 0,19} & \mbox{88,64 $\pm$ 0,19} & \mbox{88,55 $\pm$ 0,11} & \mbox{88,88 $\pm$ 0,06} \\
+L1 DeBERTaV3-large + doğrulayıcı & \mbox{91,22} & \mbox{91,22} & \mbox{91,21} & \mbox{90,80} & \mbox{91,65} \\
+E1 (C1) & \mbox{83,74} & \mbox{83,54} & \mbox{83,80} & \mbox{–} & \mbox{84,09} \\
+E2 (C2) & \mbox{88,78} & \mbox{89,18} & \mbox{88,96} & \mbox{–} & \mbox{89,31} \\
+E3 (C3) & \mbox{88,98} & \mbox{88,76} & \mbox{89,12} & \mbox{89,32} & \mbox{89,39} \\
+E4 (C4) & \mbox{88,75} & \mbox{89,10} & \mbox{88,93} & \mbox{89,27} & \mbox{89,32} \\
+E5 (C5) & \mbox{88,78} & \mbox{89,18} & \mbox{88,96} & \mbox{88,73} & \mbox{89,31} \\
+E6 (C6) & \mbox{89,04} & \mbox{89,12} & \mbox{89,09} & \mbox{88,98} & \mbox{89,21} \\
+\bottomrule
+\end{tabularx}}
+\caption{Dev F1 değerleri (seed ortalaması $\pm$ ss; C0 ve L1 tek seed; E1–E6 üç seed'in logit ortalamasıyla kurulan topluluklar)}
+\label{tab:3}
+\end{table}
+
+Temiz başarım kazancının neredeyse tamamı omurgadan geliyor görünmektedir. RoBERTa'dan DeBERTaV3'e geçiş, aynı seed ve tuned kuralla +5,35 F1 kazandırır (GA [4,77; 5,97]). Buna karşılık C2, C3 ve C4'ün sızıntısız kurallardaki değerleri 88,22–88,60 aralığında kalır. Bu fark seed ss'si mertebesinde olduğundan bu üç yapılandırmayı sıralamıyoruz.
+
+Kolay artırma (C4) temiz F1'i iyileştirmez. C3'e göre seed ortalaması farkları $-$0,19 ile $-$0,01 arasındadır. Bootstrap farkları da anlamsızdır: tek koşuda +0,34 (GA [$-$0,06; 0,74]), toplulukta $-$0,05 (GA [$-$0,36; 0,26]).
+
+Omurgadan sonra tutarlı katkı veren tek bileşen topluluk olarak görünmektedir. Planlı topluluklarda (E1–E4), holdout kurallarında topluluk F1'i seed ortalamasını +0,19 ile +0,85 arasında geçer. Test edilen iki karşılaştırma anlamlıdır: C2 s42 platt+ls $\rightarrow$ E2 +0,66 (GA [0,39; 0,95]) ve C3 s42 verifier $\rightarrow$ E3 +0,99 (GA [0,68; 1,29]). Bu kazancın bedeli üç kat eğitim süresidir (DeBERTaV3-base için yaklaşık 110 yerine 330 dakika). Holdout kuralları arasında en yüksek nokta değerini 86,52 EM ve 89,32 F1 ile E3 verifier verir (GA [88,78; 89,85]). Ancak bu kural dev sonucuna bakılarak ``en iyi'' seçildiği için değer iyimser okunmalıdır.
+
+Yaklaşık bir karşılaştırma yapıldığında C2 default (88,45), yayımlanmış DeBERTaV3-base değeriyle (88,4) \citep{he2023} örtüşür. C1 yayımlanmış RoBERTa-base değerinin \citep{he2021} 0,81 F1, L1 ise DeBERTaV3-large değerinin \citep{he2023} 0,28 F1 altında kalır (Ek materyal, Tablo S9).
+
+\subsection{Sızıntısız karar kuralları ve kalibrasyon (AS1, AS2)}
+
+AS1'e yanıtımız ham eşik için tutarsız bir kazanç, kalibre kural için küçük ama daha tutarlı bir kazançtır. Holdout'ta seçilen ham eşik (tuned), default'a göre yapılandırma düzeyinde küçük ve tutarsız bir fark verir (C0–C4'te $\Delta$ $-$0,22 ile +0,34 F1). Tablo~\ref{tab:4}'teki asıl öğretici ölçüt, kuralların koşudan koşuya ne kadar tutarlı olduğudur. Planlı 14 tek koşunun (C0–C4, L1) 7'sinde tuned anlamlı kazanç, 2'sinde anlamlı kayıp verir. Aynı holdout'ta uydurulan ve önceden sabitlenen platt+ls ise 8 koşuda anlamlı kazanç sağlar ve hiçbir koşuda anlamlı kayıp vermez.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabular}{lrrrrrrrrr}
+\toprule
+Yapılandırma & \makecell[r]{Oracle \\ boşluğu} & $\Delta$ tuned & \makecell[r]{$\Delta$ \\ platt+ls} & \makecell[r]{Kazanç/kayıp: \\ tuned} & \makecell[r]{Kazanç/kayıp: \\ platt+ls} & $\hat{\pi}_{t}$ (\%) & \makecell[r]{Kapatılan \\ oran} & ECE platt & ECE platt+ls \\
+\midrule
+C0 BERT-base (1 koşu) & \mbox{0,99} & \mbox{$-$0,22} & \mbox{+0,35} & \mbox{0 / 1} & \mbox{1 / 0} & \mbox{46,03} & \mbox{\%67,8} & \mbox{8,68} & \mbox{4,12} \\
+C1 RoBERTa-base (3) & \mbox{0,62} & \mbox{+0,26} & \mbox{+0,06} & \mbox{3 / 0} & \mbox{2 / 0} & \makecell[r]{47,06 \\ {}$\pm$ 0,27} & \mbox{\%76,0} & \makecell[r]{6,36 \\ {}$\pm$ 0,10} & \makecell[r]{3,07 \\ {}$\pm$ 0,22} \\
+C2 DeBERTaV3-base (3) & \mbox{0,42} & \mbox{$-$0,01} & \mbox{+0,12} & \mbox{1 / 1} & \mbox{1 / 0} & \makecell[r]{48,22 \\ {}$\pm$ 0,04} & \mbox{\%85,3} & \makecell[r]{4,33 \\ {}$\pm$ 0,08} & \makecell[r]{2,02 \\ {}$\pm$ 0,11} \\
+C3 + doğrulayıcı (3) & \mbox{0,51} & \mbox{+0,16} & \mbox{+0,16} & \mbox{1 / 0} & \mbox{2 / 0} & \makecell[r]{48,26 \\ {}$\pm$ 0,16} & \mbox{\%85,6} & \makecell[r]{4,27 \\ {}$\pm$ 0,17} & \makecell[r]{2,00 \\ {}$\pm$ 0,21} \\
+C4 + kolay artırma (3) & \mbox{0,53} & \mbox{+0,34} & \mbox{+0,21} & \mbox{2 / 0} & \mbox{2 / 0} & \makecell[r]{48,46 \\ {}$\pm$ 0,07} & \mbox{\%87,2} & \makecell[r]{4,12 \\ {}$\pm$ 0,10} & \makecell[r]{1,85 \\ {}$\pm$ 0,19} \\
+L1 DeBERTaV3-large (1) & \mbox{0,43} & \mbox{+0,01} & \mbox{$-$0,01} & \mbox{0 / 0} & \mbox{0 / 0} & \mbox{48,81} & \mbox{\%90,0} & \mbox{3,21} & \mbox{1,35} \\
+\bottomrule
+\end{tabular}}
+\caption{Karar kuralları ve kalibrasyon (seed ortalaması F1; $\Delta$'lar default'a göre). Anlamlı kazanç/kayıp sayıları koşu bazındaki bootstrap GA'larından sayılmıştır (türetilmiş; Ek materyal, Tablo S10). $\hat{\pi}_{t}$: platt+ls ile kestirilen hedef cevaplanamaz oranı (gerçek oran \%50,07, holdout \%37,51); kapatılan oran = ($\hat{\pi}_{t}$ $-$ 37,51) / (50,07 $-$ 37,51).}
+\label{tab:4}
+\end{table}
+
+Tuned kuralının kayıpları rastgele dağılmıyor görünmektedir. Tuned eşiğinin pozitif çıktığı üç koşunun ikisi anlamlı kayıp verir (C0: $\tau$ = 0,41, $-$0,22 F1; C2 s44: $\tau$ = 0,97, $-$0,53 F1). Üçüncüsünde (L1: $\tau$ = 0,16) fark +0,01'dir. Pozitif eşik, default'a göre daha az çekimserlik anlamına gelir.
+
+Bu yön öncel kaymasıyla tutarlıdır. Holdout'ta en iyi sonucu veren eşik, cevaplanamaz oranı daha yüksek olan hedef kümede az çekimser kalmaya yatkındır. Ayrıntılı raporlanan on iki durumun on ikisinde tuned çekimserliği oracle'ınkinden düşüktür (ör. C2 s42: \%47,43'e karşı \%50,94).
+
+platt kuralı d'nin monoton bir dönüşümü olduğundan her koşuda tuned ile özdeş F1 verir. Önceden sabitlenen platt+ls, C0–C4'te oracle boşluğunun \%10–40'ını kapatır; L1'de kapatmaz ($\Delta$ $-$0,01). Oracle'a 0,30–0,64 F1 açık kalır. Kalan fark, eşiği dev'de seçmenin yarattığı iyimserliğin bir kestirimidir (Bölüm 6.2). Oracle kazancı bir çekimserlik takasıyla açıklanabilir. C2 s42'de oracle çekimserliği \%46,18'den \%50,94'e çıkarır. Bu durumda NoAns doğruluğu 87,01'den 92,04'e yükselirken HasAns F1 89,22'den 85,58'e düşer.
+
+AS2'ye gelince, Saerens EM uyarlaması etiket görmeden 12,56 puanlık öncel boşluğunun \%67,8–90,0'ını kapatır. Kestirim güçlü omurgalarda daha isabetlidir ve seed'ler arasında kararlıdır (C2 ss 0,04 puan). Yine de kestirim sistematik olarak düşüktür: en iyi durumda (L1, 48,81) bile gerçek oranın 1,26 puan gerisinde kalır.
+
+Öncel uyarlaması ECE'yi tüm yapılandırmalarda yaklaşık yarıya indirir. C2'deki 4,33'ten 2,02'ye düşüş, seed ss'sinin on katını aşar. F1 etkisi ise ss mertebesindedir: platt+ls ile tuned farkı C2'de +0,13, C1'de $-$0,20, C3'te 0,00, C4'te $-$0,13'tür. Dolayısıyla öncel uyarlamasının asıl katkısı ortalama F1 değil, büyük olasılıkla güvenilirliktir. Toplulukta default'tan platt+ls'e geçiş E2'de +0,18 (GA [0,07; 0,31]), E1'de +0,06 (GA [0,01; 0,11]) F1 kazandırır.
+
+\subsection{Doğrulayıcılar (AS3)}
+
+AS3, doğrulayıcı logitinin null–span farkı d'yi yeniden eşiklemenin ötesinde bilgi taşıyıp taşımadığını sorar. Bu nedenle doğru taban default değil, yalnızca d üzerinde eşik ayarlayan kurallardır. Tablo~\ref{tab:5} iki karşılaştırma türünü birlikte verir.
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xlrl}
+\toprule
+Karşılaştırma (A $\rightarrow$ B) & Tür & Fark & \%95 GA / ss \\
+\midrule
+C3 s42: default $\rightarrow$ platt+ls (yalnız d) & bootstrap & \mbox{+0,25} & [0,09; 0,42] \\
+C3 s42: default $\rightarrow$ verifier & bootstrap & \mbox{+0,16} & [0,02; 0,30] \\
+C3: tuned $\rightarrow$ verifier & seed ort. & \mbox{+0,03} & ss 0,27 ve 0,25 \\
+C3: platt+ls $\rightarrow$ verifier & seed ort. & \mbox{+0,03} & ss 0,16 ve 0,25 \\
+E2 tuned $\rightarrow$ E3 verifier & bootstrap & \mbox{+0,14} & [$-$0,10; 0,39] \\
+E2 platt+ls $\rightarrow$ E3 verifier & bootstrap & \mbox{+0,36} & [0,12; 0,61] \\
+L1: default $\rightarrow$ verifier & bootstrap & \mbox{\textbf{$-$0,42}} & [$-$0,63; $-$0,20] \\
+L1: default $\rightarrow$ verifier+ls & bootstrap & \mbox{+0,09} & [$-$0,02; 0,21] \\
+C2 platt+ls $\rightarrow$ C5 verifier (s42 / s43 / s44) & bootstrap & \mbox{+0,21 / $-$0,03 / $-$0,21} & [$-$0,08; 0,47] / [$-$0,31; 0,27] / [$-$0,50; 0,03] \\
+C2 platt+ls $\rightarrow$ C5 verifier+ls (s44) & bootstrap & \mbox{\textbf{$-$0,32}} & [$-$0,61; $-$0,07] \\
+E2 platt+ls $\rightarrow$ E5 verifier & bootstrap & \mbox{$-$0,23} & [$-$0,49; 0,03] \\
+E3 verifier $\rightarrow$ E5 verifier & bootstrap & \mbox{\textbf{$-$0,58}} & [$-$0,88; $-$0,27] \\
+C1 s42 tuned $\rightarrow$ C2 s42 tuned (omurga) & bootstrap & \mbox{+5,35} & [4,77; 5,97] \\
+\bottomrule
+\end{tabularx}}
+\caption{Doğrulayıcı karşılaştırmaları (F1 farkı, B $-$ A). Kalın değerler anlamlı kötüleşmedir.}
+\label{tab:5}
+\end{table}
+
+AS3'e yanıtımız olumsuzdur. Ortak doğrulayıcı başı (C3) tek başına anlamlı bir kazanç sağlamaz. verifier kuralı, C3 ve C4'ün altı koşusunun dördünde default'u anlamlı biçimde geçer, birinde ise sınırdadır. Ancak benzer bir kazanç yalnızca d üzerinde eşik ayarlanarak da elde edilir.
+
+Topluluk düzeyindeki sonuç, hangi kuralla karşılaştırıldığına bağlıdır: E3 verifier, E2 platt+ls'e göre anlamlıdır, E2 tuned'a göre değildir. Karar davranışı da yeniden eşikleme yorumunu destekler. E3 verifier \%48,04 çekimserlikle 90,01, E2 tuned ise \%48,05 çekimserlikle 89,77 NoAns doğruluğu verir.
+
+Large omurgada doğrulayıcı füzyonu default'a göre anlamlı kayıp verir. Füzyon kuralı daha az çekimserlik seçer (\%46,32'ye karşı \%47,97). HasAns F1 91,11'den 92,20'ye çıkarken NoAns doğruluğu 91,32'den 89,40'a düşer. Öncel uyarlamalı verifier+ls farkı anlamsız düzeye çeker; bu da kuralın holdout önceline uyduğunu düşündürür.
+
+Paylaşılan kodlayıcı hipotezini sınamak için ayrı kodlayıcılı bir harici doğrulayıcı (C5) kullandık. Bu doğrulayıcı da temiz F1'i iyileştirmez. Dokuz tek koşu karşılaştırmasının hiçbiri anlamlı kazanç vermez, biri anlamlı kayıp verir. Toplulukta E5 verifier, E3'teki ortak doğrulayıcı başının 0,58 F1 gerisinde kalır. C5'in düşük seed ss'si (0,06) daha yüksek bir ortalamaya dönüşmez.
+
+Katkı omurga yükseltmesinin ötesine de geçmez: omurga etkisi (Tablo~\ref{tab:5}, son satır), doğrulayıcının d tabanlı bir tabana karşı en iyimser katkısından (+0,36 F1) en az bir mertebe büyüktür.
+
+\subsection{Adversaryal dayanıklılık ve zor dikkat dağıtıcılar (AS4)}
+
+AddSent ve AddOneSent'teki tüm sorular cevaplanabilir olduğundan her çekimserlik hata sayılır. Karar kuralı holdout'ta uydurulur: doğrulayıcısız modellerde platt, doğrulayıcılı modellerde verifier kuralı kullanılır. Bu kural farkı, C2–C3 karşılaştırmasında karıştırıcı bir etkendir. Sonuçlar Tablo~\ref{tab:6}'da verilmiştir.
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xrrrrr}
+\toprule
+A. Yapılandırma & \makecell[r]{AddSent F1 \\ (çekimserlikle)} & \makecell[r]{AddSent F1 \\ (hep cevap)} & \makecell[r]{Çekimser \\ \%, orijinal} & \makecell[r]{Çekimser \\ \%, varyant} & \makecell[r]{AddOneSent F1 \\ (çekimserlikle)} \\
+\midrule
+C0 BERT-base & \mbox{49,53} & \mbox{59,98} & \mbox{10,10} & \mbox{23,48} & \mbox{57,95} \\
+C1 RoBERTa-base & \makecell[r]{49,37 \\ {}$\pm$ 0,60} & \makecell[r]{70,95 \\ {}$\pm$ 1,99} & \makecell[r]{8,53 \\ {}$\pm$ 0,80} & \makecell[r]{41,81 \\ {}$\pm$ 0,14} & \makecell[r]{57,40 \\ {}$\pm$ 0,28} \\
+C2 DeBERTaV3-base & \makecell[r]{60,92 \\ {}$\pm$ 2,88} & \makecell[r]{80,95 \\ {}$\pm$ 0,43} & \makecell[r]{4,67 \\ {}$\pm$ 0,75} & \makecell[r]{32,07 \\ {}$\pm$ 3,04} & \makecell[r]{68,13 \\ {}$\pm$ 2,09} \\
+C3 + doğrulayıcı & \makecell[r]{57,98 \\ {}$\pm$ 2,48} & \makecell[r]{79,47 \\ {}$\pm$ 0,54} & \makecell[r]{5,23 \\ {}$\pm$ 0,75} & \makecell[r]{34,45 \\ {}$\pm$ 2,71} & \makecell[r]{65,88 \\ {}$\pm$ 1,99} \\
+C4 + kolay artırma & \makecell[r]{60,50 \\ {}$\pm$ 1,97} & \makecell[r]{80,84 \\ {}$\pm$ 0,82} & \makecell[r]{5,27 \\ {}$\pm$ 0,70} & \makecell[r]{31,28 \\ {}$\pm$ 2,49} & \makecell[r]{68,37 \\ {}$\pm$ 1,66} \\
+C5 C2 + harici doğrulayıcı & \makecell[r]{57,81 \\ {}$\pm$ 1,16} & \makecell[r]{80,95 \\ {}$\pm$ 0,43} & \makecell[r]{4,13 \\ {}$\pm$ 0,55} & \makecell[r]{34,08 \\ {}$\pm$ 1,11} & \makecell[r]{65,64 \\ {}$\pm$ 0,67} \\
+C6 + zor artırma & \makecell[r]{82,43 \\ {}$\pm$ 1,27} & \makecell[r]{89,62 \\ {}$\pm$ 0,64} & \makecell[r]{4,40 \\ {}$\pm$ 0,53} & \makecell[r]{7,59 \\ {}$\pm$ 1,02} & \makecell[r]{85,72 \\ {}$\pm$ 0,87} \\
+E6 topluluk & \mbox{83,48} & \mbox{90,54} & \mbox{–} & \mbox{7,23} & \mbox{86,67} \\
+L1 DeBERTaV3-large & \mbox{66,58} & \mbox{79,66} & \mbox{3,30} & \mbox{25,47} & \mbox{73,43} \\
+\bottomrule
+\end{tabularx}}
+\caption{Adversaryal sonuçlar. A: düzeyler (seed ortalaması $\pm$ ss; C0 ve L1 tek seed; E6 topluluk). B: eşleştirilmiş farklar (B $-$ A, \%95 GA; 1.000 orijinal soru grubu yeniden örneklenir). Seed ortalaması farkları türetilmiştir ve test edilmemiştir. Kalın değerler anlamlı kötüleşmedir.}
+\label{tab:6}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabular}{lll}
+\toprule
+\makecell[l]{B. Karşılaştırma \\ (A $\rightarrow$ B)} & AddSent farkı & AddOneSent farkı \\
+\midrule
+C3 $\rightarrow$ C6, s42 & +20,60 [+18,04; +23,45] & +16,72 [+14,28; +19,18] \\
+C3 $\rightarrow$ C6, s43 & +25,88 [+22,97; +28,55] & +21,40 [+18,69; +24,05] \\
+C3 $\rightarrow$ C6, s44 & +26,86 [+23,95; +29,84] & +21,39 [+18,67; +24,16] \\
+C3 $\rightarrow$ C6, seed ort. & +24,45 (türetilmiş) & +19,84 (türetilmiş) \\
+E3 $\rightarrow$ E6 & +25,63 [+22,80; +28,26] & +21,06 [+18,49; +23,64] \\
+L1 $\rightarrow$ E6 & +16,90 [+14,40; +19,64] & +13,23 [+10,69; +15,74] \\
+C2 $\rightarrow$ C5, s42 & \textbf{$-$1,99 [$-$3,33; $-$0,72]} & \textbf{$-$1,54 [$-$2,97; $-$0,09]} \\
+C2 $\rightarrow$ C5, s43 & \textbf{$-$2,19 [$-$3,69; $-$0,63]} & \textbf{$-$1,74 [$-$3,18; $-$0,29]} \\
+C2 $\rightarrow$ C5, s44 & \textbf{$-$5,16 [$-$6,81; $-$3,61]} & \textbf{$-$4,18 [$-$5,46; $-$2,90]} \\
+E2 $\rightarrow$ E5 & $-$0,72 [$-$2,13; +0,68] & +0,09 [$-$1,16; +1,35] \\
+\bottomrule
+\end{tabular}}
+\addtocounter{table}{-1}\caption{(devam)}
+\end{table}
+
+Omurga yükseltmesi dayanıklılığı belirgin biçimde artırıyor görünür. Aynı platt kuralı altında C1'den C2'ye geçişteki AddSent kazancı, iki yapılandırmanın seed ss'leri toplamının (3,48) üç katından büyüktür.
+
+DeBERTaV3-base tabanlı planlı yapılandırmalarda (C2–C4) adversaryal kaybın baskın kaynağı çekimserliktir. Seed ortalamalarında hep-cevap F1 ile çekimserlikli F1 arasındaki fark 20,03–21,49 F1'dir. Çekimserlik orijinal sorulardan varyantlara geçince 5,9–6,9 kat artar (Şekil~\ref{fig:2}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/sekil2_cekimserlik.png}
+\caption{AddSent'te orijinal ve varyant sorularda çekimser kalma oranı (holdout'ta uydurulan karar kuralı).}
+\label{fig:2}
+\end{figure}
+
+RoBERTa-base bu teşhisin en açık örneğidir. Hep-cevap F1'de BERT-base'i 10,97 puan geçer. Ancak varyantların \%41,81'inde çekimser kaldığı için çekimserlikli F1'i BERT-base ile aynı düzeydedir.
+
+Kolay artırmanın (C4) dayanıklılık etkisi seed gürültüsünden ayrıştırılamaz. C4, AddSent'te C3'ü +2,52 F1 geçer, ancak C2'nin 0,42 F1 gerisinde kalır. Her iki fark da seed ss'si (1,97–2,88) içindedir. Hep-cevap F1'i de C2 ile aynı düzeydedir.
+
+Seed topluluğu temiz F1'de anlamlı katkı verir (Bölüm 5.1), ancak dayanıklılıkta tutarlı bir kazanç sağlamaz. C ortalamalarıyla karşılaştırıldığında E4 +1,03 F1 önde, E2 0,98 F1 ve E3 0,13 F1 geridedir. Tek seed'de ölçek tabloyu iyileştirir ama zaafı gidermez: L1 AddSent'te 66,58 F1'e ulaşır, yine de varyantların \%25,47'sinde çekimser kalır.
+
+Revizyon kolları ilk sonuçlar görüldükten sonra tasarlandığı için keşifseldir. Harici doğrulayıcı (C5) dayanıklılığı bozar: C2 $\rightarrow$ C5 farkı hem AddSent'te hem AddOneSent'te üç seed'in üçünde negatif ve anlamlıdır. Toplulukta ise fark anlamsızdır. C5'teki kayıp yalnızca karar katmanından gelir, çünkü iki yapılandırma aynı aralık tahminlerini paylaşır ve hep-cevap F1 ikisinde de 80,95'tir. Harici doğrulayıcı varyant çekimserliğini \%32,07'den \%34,08'e çıkarır; çekimserlik maliyeti 20,03'ten 23,14'e yükselir (türetilmiş).
+
+Zor artırma (C6) bu çalışmadaki en büyük adversaryal kazancı verir. C3 $\rightarrow$ C6 farkı AddSent'te +20,60 ile +26,86, AddOneSent'te +16,72 ile +21,40 arasındadır. Altı GA'nın en küçük alt sınırı +14,28'dir. E6, E3'ü +25,63 F1 geçer. L1'e karşı fark (+16,90) ise ölçeği, topluluğu ve artırmayı birlikte değiştirir.
+
+Kazanç iki bileşene ayrılır. AddSent'te hep-cevap F1 79,47'den 89,62'ye çıkar (+10,15), çekimserlik maliyeti ise 21,49'dan 7,19'a iner ($-$14,30). Kazancın yaklaşık \%42'si aralık seçiminden, \%58'i çekimserlik kararından gelir (tümü türetilmiş). Varyant çekimserliği \%34,45'ten \%7,59'a iner. Orijinal sorulardaki temiz F1 korunur (C6 90,39 $\pm$ 0,23, C3 90,00 $\pm$ 0,83; fark ss içindedir ve test edilmemiştir). Dikkat dağıtıcılı kalibrasyon kuralları (advcal) ek katkı sağlamaz. Bu kuralların AddSent F1'leri 82,53 ve 82,33, standart verifier'ınki ise 82,43'tür.
+
+Nedensel yorumu, kural ailesinin sabit olduğu C3 $\rightarrow$ C6 karşılaştırmasına dayandırıyoruz. C4 $\rightarrow$ C6 farkı (+21,93, türetilmiş), dikkat dağıtıcı türünün yanında parafraz varlığını ve örnek sayısını da değiştirir. C3 $\rightarrow$ C6'da da örnek ve adım sayısındaki \%11,8'lik artış (türetilmiş) ikincil bir karıştırıcıdır (Bölüm 5.9'da sınanır). Üretici AddSent'in yayımlanmış mantığı bilinerek tasarlandığı \citep{jia2017} ve AddOneSent aynı aday havuzundan geldiği için bulgu, aynı saldırı ailesine karşı dayanıklılık olarak okunmalıdır.
+
+\subsection{Aile dışı dayanıklılık: ön kayıtlı ADT}
+
+ADT, C6 kazancının AddSent ailesine özgü olup olmadığını, sonuçlar görülmeden kaydedilmiş hipotezlerle sınar. Karşılaştırma birimi, ağırlıkları saklanarak yeniden eğitilen aynı seed'li C3\_\allowbreak{}r $\rightarrow$ C6\_\allowbreak{}r çiftleridir. Ön kayıtlı replikasyon denetimi sağlanmıştır. Yeniden eğitilen çiftlerde AddSent farkı +20,02, +23,68 ve +24,72'dir (türetilmiş); yani ``en az +18 F1'' koşulu her seed'de karşılanır. Tablo~\ref{tab:7} birincil hipotez sonuçlarını özetler.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabular}{llllll}
+\toprule
+Hipotez ve ölçüt & seed 42 & seed 43 & seed 44 & Topluluk (ikincil) & Karar \\
+\midrule
+H1: T1 adv F1 (GA alt > 0) & +22,94 [20,21; 25,56] & +30,69 [27,64; 33,58] & +26,03 [23,06; 28,70] & +29,06 [26,39; 31,76] & Sağlandı (3/3) \\
+T1 düzeyi, C3 / C6 & 58,06 / 81,00 & 51,08 / 81,77 & 55,86 / 81,89 & 52,95 / 82,01 & – \\
+H2: T2 F1 (GA alt > $-$1,0) & +0,49 [$-$0,50; 1,46] & +1,11 [0,16; 2,09] & \textbf{$-$1,72 [$-$2,70; $-$0,70]} & +0,45 [$-$0,26; 1,21] & Sağlanmadı (2/3) \\
+T2 düzeyi, C3 / C6 & 33,39 / 33,88 & 31,45 / 32,56 & 31,57 / 29,84 & 31,69 / 32,15 & – \\
+H3: T3b çekimserlik, puan (GA alt > $-$5) & \textbf{$-$23,09 [$-$25,01; $-$21,22]} & \textbf{$-$27,95 [$-$30,01; $-$25,99]} & \textbf{$-$16,90 [$-$18,64; $-$15,11]} & $-$20,60 [$-$22,47; $-$18,95] & Sağlanmadı (0/3) \\
+T3b düzeyi (\%), C3 / C6 & 88,94 / 65,85 & 89,66 / 61,70 & 89,43 / 72,54 & 90,33 / 69,73 & – \\
+T3a çekimserlik, puan (kontrol) & $-$3,34 [$-$5,49; $-$1,31] & $-$2,03 [$-$4,06; $-$0,12] & +2,39 [0,72; 4,42] & $-$0,36 [$-$1,67; 1,07] & Ölçüt yok \\
+\bottomrule
+\end{tabular}}
+\caption{ADT birincil hipotezleri: C3\_r $\rightarrow$ C6\_r farkları (B $-$ A) ve \%95 GA (eşleştirilmiş bootstrap, 1.000 örneklem, seed 0; verifier kuralı yalnızca holdout'ta uydurulmuştur). Topluluk ve T3a karara girmez. Kalın değerler ölçütü sağlamayan seed'lerdir.}
+\label{tab:7}
+\end{table}
+
+H1 sağlanmıştır. T1'de varyant çekimserliği C3'te \%33,59–43,83, C6'da \%7,19–7,93'tür ve hep-cevap F1 de üç seed'de yükselir. Dolayısıyla kazancın ``son cümleyi yok sayma''ya indirgenmesi güçtür. Ancak baş konumu eğitimde görüldüğü için bu sonuç, görülmemiş bir konuma genelleme sayılmaz.
+
+H2 sağlanmamıştır: seed 43'te C6 anlamlı biçimde daha iyi, seed 44'te ise anlamlı biçimde daha kötüdür ve fark marjı aşar. İnsan yazımı AdversarialQA'da tutarlı bir kazanç gösterilememiş, daha-kötü-olmama da sağlanmamıştır; T2'nin mutlak düzeyi her iki modelde de düşüktür. Tüm sorular cevaplanabilir olduğu hâlde C3, dbidaf sorularının \%25,0–27,6'sında, droberta sorularının \%46,0–50,5'inde çekimser kalır. Bu, holdout'ta uydurulan eşiğin dağılım kayması altında aktarılamadığını düşündürür.
+
+H3 sağlanmamıştır ve sapma marjın çok ötesindedir: altın cümle silinip dikkat dağıtıcı bırakıldığında C6, C3'ten çok daha seyrek çekimser kalır (üç GA üst sınırının tümü $-$15'in altında). Dikkat dağıtıcısız T3a kontrolünde farklar küçük ve yönleri karışıktır; bu, T3b'deki kaybın büyük ölçüde dikkat dağıtıcının varlığıyla ilişkili olduğunu düşündürür, ancak iki küme farklı sorulardan oluştuğu için karşılaştırma eşleştirilmiş değildir.
+
+\subsection{Dengeli zor artırma (C7) ve ikincil C2\_\allowbreak{}r kolu}
+
+Ön kayıtta tanımlanmamış keşifsel bir sayım, H3 kaybının niteliğini gösterir. C3, T3b sorularının \%10,34–11,06'sında cevap verir ve bu cevapların \%65,32–67,24'ü dikkat dağıtıcının içindedir. C6 soruların \%27,46–38,30'unda cevap verir, ancak cevaplarının yalnızca \%19,32–23,11'i dikkat dağıtıcıdadır. Dolayısıyla C6'nın fazladan verdiği cevapların neredeyse tamamı sahte cevaptan değil, özgün paragrafın kalan cümlelerinden gelir. Bu, ``dikkat dağıtıcıyı yok say, cevabı başka cümlede ara'' kısa yoluyla tutarlıdır; ancak bu açıklama doğrudan sınanmamıştır.
+
+C7 ön kaydında seed 42 için yazılan ``\%34,0'ı dikkat dağıtıcının içinde'' ifadesi yeniden üretilememiştir. Doğru değerler \%34,15 cevap oranı ve \%23,11 dikkat dağıtıcı payıdır. Bu düzeltme C7'nin gerekçesini değiştirmez, yalnızca yanlılığın biçimini düzeltir. C7'nin tasarımı Bölüm 3.3'te, ön kaydının zamanlaması Bölüm 4.3'te verilmiştir. Tablo~\ref{tab:8}, C7 hipotezlerini ve ikincil analizleri verir.
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xllll>{\raggedright\arraybackslash}X}
+\toprule
+Karşılaştırma ve ölçüt & seed 42 & seed 43 & seed 44 & Topluluk (ikincil) & Karar \\
+\midrule
+H4a: T3b çekimserlik, C3 $\rightarrow$ C7 (GA alt > $-$5) & \makecell[l]{+4,55 \\ {}[3,39; 5,71]} & \makecell[l]{+4,15 \\ {}[3,08; 5,26]} & \makecell[l]{+3,12 \\ {}[2,05; 4,24]} & \makecell[l]{+2,67 \\ {}[1,65; 3,79]} & Sağlandı (3/3) \\
+H4b-i: AddSent adv F1, C3 $\rightarrow$ C7 (GA alt > 0) & \makecell[l]{+16,68 \\ {}[14,13; 19,29]} & \makecell[l]{+19,59 \\ {}[16,90; 22,31]} & \makecell[l]{+22,19 \\ {}[19,44; 25,10]} & \makecell[l]{+22,13 \\ {}[19,52; 24,90]} & Sağlandı (3/3) \\
+H4b-ii: AddSent adv F1, C6 $\rightarrow$ C7 (GA alt > $-$3) & \makecell[l]{\textbf{$-$3,33} \\ {}\textbf{[$-$4,98; $-$1,61]}} & \makecell[l]{\textbf{$-$4,09} \\ {}\textbf{[$-$5,85; $-$2,42]}} & \makecell[l]{\textbf{$-$2,53} \\ {}\textbf{[$-$4,16; $-$0,97]}} & \makecell[l]{$-$2,13 \\ {}[$-$3,54; $-$0,68]} & Sağlanmadı (0/3); H4b sağlanmadı \\
+H4c: T1 adv F1, C3 $\rightarrow$ C7 (GA alt > 0) & \makecell[l]{+19,58 \\ {}[17,03; 22,26]} & \makecell[l]{+24,71 \\ {}[21,79; 27,74]} & \makecell[l]{+24,01 \\ {}[21,21; 26,81]} & \makecell[l]{+26,15 \\ {}[23,42; 28,95]} & Sağlandı (3/3) \\
+H4d: validation F1, C3 $\rightarrow$ C7 (GA alt > $-$0,5) & \makecell[l]{+0,43 \\ {}[0,03; 0,80]} & \makecell[l]{\textbf{$-$0,21} \\ {}\textbf{[$-$0,59; 0,20]}} & \makecell[l]{\textbf{$-$0,20} \\ {}\textbf{[$-$0,56; 0,17]}} & \makecell[l]{$-$0,20 \\ {}[$-$0,50; 0,13]} & Sağlanmadı (1/3) \\
+T3b çekimserlik, C6 $\rightarrow$ C7 & \makecell[l]{+27,64 \\ {}[25,77; 29,60]} & \makecell[l]{+32,10 \\ {}[30,14; 34,24]} & \makecell[l]{+20,02 \\ {}[18,37; 21,62]} & \makecell[l]{+23,27 \\ {}[21,49; 25,01]} & – \\
+T3a çekimserlik, C3 $\rightarrow$ C7 & \makecell[l]{+8,00 \\ {}[5,85; 10,14]} & \makecell[l]{+7,76 \\ {}[5,37; 9,90]} & \makecell[l]{+4,89 \\ {}[2,86; 7,04]} & \makecell[l]{+2,63 \\ {}[0,84; 4,30]} & – \\
+T1 adv F1, C6 $\rightarrow$ C7 & \makecell[l]{$-$3,36 \\ {}[$-$5,28; $-$1,45]} & \makecell[l]{$-$5,98 \\ {}[$-$7,92; $-$3,89]} & \makecell[l]{$-$2,03 \\ {}[$-$3,72; $-$0,34]} & \makecell[l]{$-$2,91 \\ {}[$-$4,54; $-$1,37]} & – \\
+T2 F1, C3 $\rightarrow$ C7 & \makecell[l]{$-$3,64 \\ {}[$-$4,64; $-$2,64]} & \makecell[l]{$-$3,16 \\ {}[$-$4,14; $-$2,17]} & \makecell[l]{$-$0,21 \\ {}[$-$1,24; 0,90]} & \makecell[l]{$-$0,19 \\ {}[$-$1,02; 0,62]} & – \\
+Validation HasAns F1, C3 $\rightarrow$ C7 & 88,83 $\rightarrow$ 87,46 & 87,95 $\rightarrow$ 86,17 & 88,62 $\rightarrow$ 88,25 & 88,42 $\rightarrow$ 88,75 & – \\
+\bottomrule
+\end{tabularx}}
+\caption{C7 ön kayıtlı hipotezleri ve ikincil analizler: aynı seed'li farklar (B $-$ A) ve \%95 GA (eşleştirilmiş bootstrap; verifier kuralı). Karar üç seed'in üçünü gerektirir; ikincil satırlar karara girmez. Kalın değerler ölçütü sağlamayan seed'lerdir.}
+\label{tab:8}
+\end{table}
+
+H4a sağlanmıştır: C7, T3b'de C6'dan çok daha sık çekimser kalır ve C3'ü de geçer; ancak ikizler ile T3b aynı yapım ailesinden olduğundan bu sonuç ``aynı yapımda genelleme''dir. Yapım dışı T3a'da da C7 üç seed'de C3'ten anlamlı biçimde daha sık çekimser kalır ve HasAns F1 üç seed'de düşer; bu örüntüyü karar sınırının genel olarak çekimserlik yönüne kayması da üretebilir.
+
+H4b sağlanmamıştır. C7, AddSent'te C3'e göre büyük kazancı korur. Ancak C6'ya göre üç seed'de anlamlı kayıp verir ve GA alt sınırları $-$3 marjını aşar. H4c sağlanmıştır, fakat T1'de de C6'ya göre 2,03–5,98 F1 kayıp vardır.
+
+H4d sağlanmamıştır: seed 42'de C7 dev F1'inde C3'ü küçük ama anlamlı bir farkla geçer; seed 43 ve 44'te nokta kestirimleri sıfıra yakındır, ama GA alt sınırları $-$0,5 marjını az farkla aşar (bir kayıp da gösterilmiş değildir). T2'de C7 iki seed'de C3'ün gerisindedir ve bu seed'lerde üç alt kümenin hepsinde daha sık çekimser kalır; betimsel ayrıştırmalar kayıpların aralık seçiminden çok çekimserlik yönündeki karar kaymasıyla ilişkili olduğunu düşündürür.
+
+Özetle iki model birbirine baskın değildir; takas ortadan kalkmaz, yalnızca yer değiştirir. C6 cevaplanabilir adversaryal sorularda, C7 dikkat dağıtıcılı cevaplanamaz sorularda üstündür. C7'de artan örnek sayısının ve değişen cevaplanamaz oranının etkisi, ikizlerin içeriğinin etkisinden ayrıştırılmamıştır.
+
+Ön kayıtta ``zaman kalırsa'' koşuluna bağlanan C2\_\allowbreak{}r kolu hipotez taşımaz ve yalnızca betimseldir. Doğrulayıcısız okuyucu yeniden eğitildiğinde C2\_\allowbreak{}r $\rightarrow$ C3\_\allowbreak{}r farkları aile dışı kümelerde işaret değiştirir: T1'de +1,95, $-$2,25, $-$2,03; T2'de +2,05, $-$0,45, +0,70. Yani ortak doğrulayıcı başı bu kümelerde de ne tutarlı bir kazanç ne de tutarlı bir kayıp getirir. C2\_\allowbreak{}r $\rightarrow$ C6\_\allowbreak{}r farkları ise ADT örüntüsünü aynı büyüklükte yineler: T1'de +24,89, +28,44 ve +24,01; T3b çekimserliğinde $-$24,07, $-$27,91 ve $-$17,12 puan. Dolayısıyla ADT bulguları, taban olarak C3'ün seçilmesinden kaynaklanmıyor görünmektedir.
+
+\subsection{Kontrollü öncel kayması ve Natural Questions'a aktarım}
+
+Bu bölüm AS2'yi iki zorlukta yeniden sorar. Öncel kayması saf hâlde verildiğinde EM uyarlaması işe yarar mı? Gerçek bir veri seti değişiminde bunun ne kadarı ayakta kalır? Tablo~\ref{tab:9}'un A paneli kontrollü kaymada bir temsilci koşuyu (C2 s42) ve H5a'nın sağlanmadığı iki hücreyi, B paneli ise yeniden eğitim olmadan Natural Questions'a aktarımın altı koşusunu verir.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabular}{lrrrrrrlrr}
+\toprule
+A. Koşu, $\pi_{t}$ & default & tuned & platt+ls & BBSE & \makecell[r]{gerçek \\ öncel} & oracle & $\Delta$ [p2,5; p97,5] & \makecell[r]{EM \\ hatası} & \makecell[r]{BBSE \\ hatası} \\
+\midrule
+C2 s42, 0,1 & \mbox{89,05} & \mbox{88,52} & \mbox{90,19} & \mbox{90,20} & \mbox{90,20} & \mbox{90,36} & \makecell[l]{+1,68 \\ {}[1,08; 2,35]} & \mbox{0,41} & \mbox{0,51} \\
+C2 s42, 0,3 & \mbox{88,60} & \mbox{88,51} & \mbox{88,42} & \mbox{88,41} & \mbox{88,44} & \mbox{88,78} & \makecell[l]{$-$0,09 \\ {}[$-$0,63; 0,39]} & \mbox{1,27} & \mbox{1,36} \\
+C2 s42, 0,5 & \mbox{88,11} & \mbox{88,46} & \mbox{88,28} & \mbox{88,26} & \mbox{88,42} & \mbox{88,88} & \makecell[l]{$-$0,18 \\ {}[$-$0,44; 0,06]} & \mbox{1,87} & \mbox{2,20} \\
+C2 s42, 0,6 & \mbox{87,95} & \mbox{88,52} & \mbox{88,89} & \mbox{88,83} & \mbox{89,09} & \mbox{89,62} & \makecell[l]{+0,36 \\ {}[0,06; 0,68]} & \mbox{2,05} & \mbox{2,59} \\
+C2 s42, 0,7 & \mbox{87,69} & \mbox{88,47} & \mbox{89,97} & \mbox{89,87} & \mbox{90,11} & \mbox{90,55} & \makecell[l]{+1,50 \\ {}[0,98; 2,01]} & \mbox{2,20} & \mbox{3,11} \\
+C2 s42, 0,9 & \mbox{87,21} & \mbox{88,47} & \mbox{93,70} & \mbox{93,53} & \mbox{94,01} & \mbox{94,54} & \makecell[l]{+5,22 \\ {}[4,55; 5,98]} & \mbox{2,01} & \mbox{3,97} \\
+C3 s43, 0,6 & \mbox{88,46} & \mbox{88,88} & \mbox{89,05} & \mbox{89,05} & \mbox{89,09} & \mbox{89,50} & \makecell[l]{\textbf{+0,16} \\ {}\textbf{[$-$0,08; 0,35]}} & \mbox{1,85} & \mbox{1,93} \\
+C3 s44, 0,6 & \mbox{88,53} & \mbox{88,93} & \mbox{89,13} & \mbox{89,11} & \mbox{89,28} & \mbox{89,80} & \makecell[l]{\textbf{+0,20} \\ {}\textbf{[$-$0,04; 0,43]}} & \mbox{2,14} & \mbox{2,41} \\
+\bottomrule
+\end{tabular}}
+\caption{Öncel kayması. A: Dev'in sınıf koşullu yeniden örneklenmesi (200 çekiliş $\times$ 4.000 soru; değerler çekiliş ortalaması F1). $\Delta$ = platt+ls $-$ tuned; köşeli parantezde çekilişler arası 2,5. ve 97,5. yüzdelikler. Öncel hataları puan cinsinden ortalama mutlak hatadır; $\pi_{s}$ = \%37,51. Kalın değerler H5a ölçütünü sağlamayan hücrelerdir (H5a yalnızca $\pi_{t}$ $\in$ \{0,1; 0,6; 0,7; 0,8; 0,9\} düzeylerinde sınanır). C3 s42 satırları ve bütün düzey ve koşular Ek materyal, Bölüm S-Q2.2'dedir. B: Natural Questions hedef-testi (3.746 soru, $\pi_{t}$ = \%48,51); $\Delta$ için düzeltmesiz \%95 GA eşleştirilmiş bootstrap'tandır (2.000 örneklem). Kalın değerler H12a ölçütünü (GA alt > $-$0,5) sağlamayan koşulardır. Oracle ve tuned-hedef hedef etiketlerini kullanır; bütün kurallar yalnızca d puanı üzerindedir.}
+\label{tab:9}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabular}{lrrrrrrll}
+\toprule
+\makecell[l]{B. Koşu \\ (NQ)} & \makecell[r]{$\hat{\pi}_{t}$, \\ EM (\%)} & default & tuned & platt+ls & \makecell[r]{tuned-hedef \\ (ref.)} & oracle & \makecell[l]{$\Delta$ platt+ls $-$ \\ tuned [\%95 GA]} & \makecell[l]{Çekimserlik (\%): \\ platt+ls / oracle} \\
+\midrule
+C2\_r s42 & \mbox{49,38} & \mbox{70,36} & \mbox{71,32} & \mbox{71,10} & \mbox{71,38} & \mbox{71,62} & \makecell[l]{\textbf{$-$0,22} \\ {}\textbf{[$-$0,54; 0,10]}} & 49,20 / 55,53 \\
+C2\_r s43 & \mbox{48,56} & \mbox{70,13} & \mbox{70,97} & \mbox{70,54} & \mbox{70,97} & \mbox{71,78} & \makecell[l]{\textbf{$-$0,44} \\ {}\textbf{[$-$0,72; $-$0,16]}} & 48,05 / 55,87 \\
+C2\_r s44 & \mbox{48,66} & \mbox{69,95} & \mbox{70,45} & \mbox{70,14} & \mbox{71,15} & \mbox{71,79} & \makecell[l]{\textbf{$-$0,31} \\ {}\textbf{[$-$0,61; $-$0,01]}} & 48,59 / 56,59 \\
+C3\_r s42 & \mbox{48,44} & \mbox{70,11} & \mbox{70,37} & \mbox{70,35} & \mbox{71,36} & \mbox{71,57} & \makecell[l]{$-$0,03 \\ {}[$-$0,27; 0,22]} & 48,29 / 56,97 \\
+C3\_r s43 & \mbox{47,79} & \mbox{69,66} & \mbox{70,56} & \mbox{70,26} & \mbox{71,50} & \mbox{71,59} & \makecell[l]{\textbf{$-$0,30} \\ {}\textbf{[$-$0,76; 0,17]}} & 47,09 / 52,59 \\
+C3\_r s44 & \mbox{45,81} & \mbox{68,89} & \mbox{68,60} & \mbox{68,87} & \mbox{70,71} & \mbox{70,88} & \makecell[l]{+0,27 \\ {}[$-$0,03; 0,57]} & 44,77 / 56,27 \\
+\bottomrule
+\end{tabular}}
+\addtocounter{table}{-1}\caption{(devam)}
+\end{table}
+
+\textbf{Saf öncel kayması: H5b sağlanmıştır (6/6).} $\pi_{t}$ $\ne$ 0,4 olan sekiz düzeyin her birinde ve altı koşunun altısında EM hatası kayma büyüklüğünden küçüktür; en büyük hata 2,35 puandır (C3 s44, $\pi_{t}$ = 0,8), C2 s42'de $\pi_{t}$ = 0,9 iken hata 2,01, kayma ise 52,5 puandır (türetilmiş).
+
+\textbf{H5a sağlanmamıştır.} Otuz hücrenin 28'inde ölçüt tutar; $\pi_{t}$ = 0,6'da iki C3 koşusunun alt yüzdelikleri sıfırın altındadır (C3 s43: +0,16 [$-$0,08; 0,35]; C3 s44: +0,20 [$-$0,04; 0,43]). Kazanç kaymanın büyüklüğüne bağlıdır: holdout'ta sabitlenen tuned eşiği hedef önceli izleyemezken platt+ls izler; altı koşuda $\Delta$, $\pi_{t}$ = 0,9'da +4,22 ile +6,61, $\pi_{t}$ = 0,1'de +0,79 ile +2,23 arasındadır. $\pi_{s}$'ye yakın 0,3–0,5 düzeylerinde ise $\Delta$ $-$0,31 ile +0,57 arasındadır ve bu 18 hücreden yalnızca birinin aralığı sıfırı dışlar (C2 s44, $\pi_{t}$ = 0,5; türetilmiş sayım). Yani öncel uyarlaması kayma büyüdükçe artan bir kazanç verir, kayma küçükken tuned'dan ayırt edilemez.
+
+Temsilci koşuda (C2 s42, $\pi_{t}$ = 0,9) kestirilen ile gerçek öncel arasındaki fark yalnızca 0,31 F1'e, gerçek öncel ile oracle arasındaki fark ise 0,53 F1'e mal olur (türetilmiş; tek koşu, belirsizlik hesaplanmamıştır; oracle iyimser bir üst sınırdır). Kalan açık dolayısıyla öncelden çok karar eşiğinden geliyor görünmektedir; bu, Bölüm 3.2'deki 0,5 olasılık eşiğinin f = 1 varsayımına dayanmasıyla tutarlıdır.
+
+Betimsel karşılaştırmalar literatürle uyumludur: $\pi_{t}$ $\ge$ 0,6'da altı koşunun hepsinde BBSE'nin öncel hatası EM'inkinden büyüktür \citep{alexandari2020maximum,garg2020unified} ve öncel uyarlaması uzak kaymada ECE'yi belirgin biçimde düşürür, $\pi_{t}$ = 0,3'te ise altı koşunun altısında hafifçe artırır (Ek materyal, Bölüm S-Q2.2).
+
+\textbf{Natural Questions: H12b sağlanmış (6/6), H12a sağlanmamıştır (2/6).} Gerçek veri seti değişiminde tablo ikiye bölünür. EM kestirimi altı koşuda \%45,81–49,38 aralığındadır; gerçek öncel \%48,51, kayma ise 11,0 puandır. Öncel, bu alan değişiminde de etiket görülmeden kestirilebilmiştir. Buna karşın platt+ls $-$ tuned farkları $-$0,44 ile +0,27 arasındadır ve GA alt sınırı dört koşuda $-$0,5'in altına iner. C2\_\allowbreak{}r s43 ve s44'te düzeltmesiz GA tümüyle sıfırın altındadır (keşifsel; ön kayıtta bu yönde bir test yoktur). Yani öncelin iyi kestirilmesi burada F1 kazancına dönüşmemiştir.
+
+Olası teşhis çekimserlik oranlarındadır: platt+ls kestirilen öncele yakın oranda (\%44,77–49,20) çekimser kalırken hedefte F1'i en büyükleyen oracle çekimserliği gerçek öncelin üstündedir (\%52,59–56,97). Bölüm 3.2'deki kurala göre f < 1 olduğunda optimal olasılık eşiği 0,5'in altına iner; NQ'da verilen aralıkların beklenen F1'inin düşük olduğu yorumu bu örüntüyle tutarlıdır, ancak f doğrudan ölçülmemiştir. Hedef-holdout'ta seçilen eşik beş koşuda tuned'ı geçer, C2\_\allowbreak{}r s43'te ise ona eşittir (Tablo~\ref{tab:9}-B); mutlak düzey de düşüktür (tuned 68,60–71,32 F1).
+
+Bu sonucun dönüştürmeye bağlı geçerlilik tehditleri (bağlam seçimi, dışlanan sorular, dönüştürmeye bağlı $\pi_{t}$, tek kayma) Bölüm 6.4'te özetlenmiştir.
+
+\subsection{Aile dışı saldırılar}
+
+İlk turda aile dışı kanıt, eğitimde görülmüş bir konumla (H1) sınırlıydı ve insan yazımı AdversarialQA'da (T2, H2) gösterilememişti (Bölüm 5.5). İkinci ön kayıt bu soruyu, her biri C6 üreticisinden farklı bir yönde ayrılan dört yeni saldırıyla yeniden sordu (AS4). Sonuçlar Tablo~\ref{tab:10}'dadır.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabular}{lrrrrrrr}
+\toprule
+A. Kol & T4 antonim & \makecell[r]{T5 \\ AddAny-benzeri} & \makecell[r]{T6 parafraz \\ soru} & \makecell[r]{T7 iki dikkat \\ dağıtıcı} & \makecell[r]{T4b \\ çekimserlik (\%)} & \makecell[r]{T5b \\ çekimserlik (\%)} & \makecell[r]{T7b \\ çekimserlik (\%)} \\
+\midrule
+C2 & \makecell[r]{31,35 \\ {}$\pm$ 0,94} & \makecell[r]{81,77 \\ {}$\pm$ 0,57} & \makecell[r]{45,59 \\ {}$\pm$ 1,47} & \makecell[r]{50,09 \\ {}$\pm$ 2,11} & \makecell[r]{87,40 \\ {}$\pm$ 0,73} & \makecell[r]{65,47 \\ {}$\pm$ 4,96} & \makecell[r]{93,98 \\ {}$\pm$ 0,19} \\
+C3 & \makecell[r]{30,35 \\ {}$\pm$ 2,36} & \makecell[r]{82,13 \\ {}$\pm$ 0,96} & \makecell[r]{45,39 \\ {}$\pm$ 2,32} & \makecell[r]{51,21 \\ {}$\pm$ 2,01} & \makecell[r]{86,92 \\ {}$\pm$ 1,20} & \makecell[r]{60,36 \\ {}$\pm$ 1,58} & \makecell[r]{93,12 \\ {}$\pm$ 0,19} \\
+C6 & \makecell[r]{84,94 \\ {}$\pm$ 0,86} & \makecell[r]{89,66 \\ {}$\pm$ 0,62} & \makecell[r]{66,30 \\ {}$\pm$ 0,47} & \makecell[r]{77,51 \\ {}$\pm$ 1,09} & \makecell[r]{55,18 \\ {}$\pm$ 3,36} & \makecell[r]{35,53 \\ {}$\pm$ 7,38} & \makecell[r]{78,82 \\ {}$\pm$ 2,74} \\
+C7 & \makecell[r]{78,69 \\ {}$\pm$ 0,95} & \makecell[r]{85,81 \\ {}$\pm$ 1,38} & \makecell[r]{61,14 \\ {}$\pm$ 2,08} & \makecell[r]{73,12 \\ {}$\pm$ 1,23} & \makecell[r]{96,49 \\ {}$\pm$ 0,55} & \makecell[r]{94,37 \\ {}$\pm$ 0,67} & \makecell[r]{92,69 \\ {}$\pm$ 0,19} \\
+R50 & \makecell[r]{80,50 \\ {}$\pm$ 1,33} & \makecell[r]{87,15 \\ {}$\pm$ 0,78} & \makecell[r]{63,10 \\ {}$\pm$ 1,27} & \makecell[r]{73,42 \\ {}$\pm$ 1,21} & \makecell[r]{93,46 \\ {}$\pm$ 0,28} & \makecell[r]{91,38 \\ {}$\pm$ 0,55} & \makecell[r]{91,72 \\ {}$\pm$ 0,74} \\
+\bottomrule
+\end{tabular}}
+\caption{Aile dışı saldırılar. A: Adversaryal F1 (T4–T7; grubun en kötü F1'i) ve cevaplanamaz kontrollerde çekimserlik yüzdesi (T4b, T5b, T7b; yüksek iyi). Değerler seed 42–44 ortalaması $\pm$ ss'dir; C3, C6 ve C7 burada ADT için yeniden eğitilen koşulardır, bu yüzden Tablo~\ref{tab:3} ve 6'daki ilk eğitim değerlerinden biraz farklıdır (ör. C6 AddSent 82,30 $\pm$ 0,36 ile 82,43 $\pm$ 1,27). Kural holdout'ta uydurulur (C2'de platt, diğerlerinde verifier). R50 A2 ailesinde sınanmamıştır; satırı betimseldir. B: Aynı seed'li farklar (B $-$ A) ve düzeltmesiz \%95 GA; karar Holm sonrası (aile A2, seed başına) üç seed'in üçünü gerektirir.}
+\label{tab:10}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xlll>{\raggedright\arraybackslash}X}
+\toprule
+B. Hipotez ve ölçüt & seed 42 & seed 43 & seed 44 & Karar \\
+\midrule
+H6a: T4 F1, C3 $\rightarrow$ C6 (GA alt > 0) & \makecell[l]{+52,57 \\ {}[46,43; 58,39]} & \makecell[l]{+54,88 \\ {}[48,89; 60,78]} & \makecell[l]{+56,32 \\ {}[50,37; 61,85]} & Sağlandı (3/3) \\
+H6b: T5 F1, C3 $\rightarrow$ C6 (GA alt > 0) & \makecell[l]{+6,71 \\ {}[4,92; 8,53]} & \makecell[l]{+8,75 \\ {}[6,57; 10,83]} & \makecell[l]{+7,14 \\ {}[5,20; 9,12]} & Sağlandı (3/3) \\
+H6c: T6 F1, C3 $\rightarrow$ C6 (GA alt > 0) & \makecell[l]{+19,47 \\ {}[16,46; 22,67]} & \makecell[l]{+23,15 \\ {}[19,69; 26,43]} & \makecell[l]{+20,12 \\ {}[16,81; 23,45]} & Sağlandı (3/3) \\
+H6d: T7 F1, C3 $\rightarrow$ C6 (GA alt > 0) & \makecell[l]{+24,37 \\ {}[19,78; 29,05]} & \makecell[l]{+28,12 \\ {}[23,74; 32,80]} & \makecell[l]{+26,41 \\ {}[21,74; 31,17]} & Sağlandı (3/3) \\
+H6e: T4b çekimserlik, C3 $\rightarrow$ C6 (GA üst < 0) & \makecell[l]{$-$28,71 \\ {}[$-$34,94; $-$22,01]} & \makecell[l]{$-$33,97 \\ {}[$-$40,67; $-$27,27]} & \makecell[l]{$-$32,54 \\ {}[$-$39,23; $-$25,36]} & Sağlandı (3/3): yanlılık taşınır \\
+H6e: T7b çekimserlik, C3 $\rightarrow$ C6 (GA üst < 0) & \makecell[l]{$-$17,10 \\ {}[$-$21,61; $-$12,90]} & \makecell[l]{$-$14,19 \\ {}[$-$18,06; $-$10,32]} & \makecell[l]{$-$11,61 \\ {}[$-$15,48; $-$8,06]} & Sağlandı (3/3): yanlılık taşınır \\
+H7a: T4b çekimserlik, C3 $\rightarrow$ C7 (GA alt > $-$5) & \makecell[l]{+9,09 \\ {}[3,83; 14,35]} & \makecell[l]{+11,48 \\ {}[6,22; 16,75]} & \makecell[l]{+8,13 \\ {}[3,35; 12,92]} & Sağlandı (3/3) \\
+H7b: T5b çekimserlik, C3 $\rightarrow$ C7 (GA alt > $-$5) & \makecell[l]{+34,73 \\ {}[31,26; 38,20]} & \makecell[l]{+35,81 \\ {}[32,46; 39,04]} & \makecell[l]{+31,50 \\ {}[28,14; 34,73]} & Sağlandı (3/3) \\
+H7c: T7b çekimserlik, C3 $\rightarrow$ C7 (GA alt > $-$5) & \makecell[l]{$-$0,65 \\ {}[$-$3,23; 1,94]} & \makecell[l]{$-$0,32 \\ {}[$-$2,90; 1,94]} & \makecell[l]{$-$0,32 \\ {}[$-$2,58; 2,26]} & Sağlandı (3/3) \\
+\bottomrule
+\end{tabularx}}
+\addtocounter{table}{-1}\caption{(devam)}
+\end{table}
+
+\textbf{H6a–H6d sağlanmıştır.} C6, dört bozma işleminin dördünde de C3'ü her seed'de Holm sonrası anlamlı biçimde geçer; kazanç antonim bozmasına, dil bilgisi dışı dizilere, soru parafrazına ve çoklu insan dikkat dağıtıcısına taşınır. Büyüklük kümeye göre çok değişir. En büyük fark T4'tedir (+52,57 ile +56,32), ama T4'ün bildirim şablonu C6 üreticisiyle aynı koddan geldiğinden farkın bir kısmı şablon tanınmasını yansıtabilir; şablonu paylaşmayan T6 ve T7 daha temiz aile dışı kanıttır. T5'teki kazanç küçüktür, çünkü büyük olasılıkla dil bilgisi dışı dizi C3'ü zaten az yanıltır.
+
+Kapsam yine sınırlıdır: bütün yeni kümeler AddSent orijinallerinden türetilir, C6 T6 ve T7'de AddSent düzeyine ulaşmaz (Tablo~\ref{tab:10}; betimsel) ve insan yazımı AdversarialQA'da H2 kararı Holm sonrasında da 2/3'tür.
+
+\textbf{H6e de sağlanmıştır; ancak bu, öngörülen olumsuz bir bulgudur.} C6'nın cevap verme yanlılığı yeni dikkat dağıtıcılara taşınır: altın cümle silindiğinde C6, T4b'de C3'ten 28,71–33,97 puan, T7b'de 11,61–17,10 puan daha az çekimser kalır. T7b'nin dikkat dağıtıcıları insan onaylı olduğundan yanlılık C6'nın kendi şablonuna özgü görünmemektedir. T5b'de C3 bile soruların yalnızca \%60,36'sında, C6 ise \%35,53'ünde çekimser kalır (betimsel).
+
+\textbf{H7a–H7c sağlanmıştır.} C7'nin ikizleri bu yanlılığı, ikizlerden farklı yapılmış üç yeni dikkat dağıtıcı türünde de giderir ve böylece ilk turdaki H4a'nın ``aynı yapımda genelleme'' sınırını kısmen aşar. T4b ve T5b'de düzeltmesiz GA'lar sıfırı da dışlar (ön kayıtlı test yalnızca daha-kötü-olmamayı sınar); T7b'de fark $-$5 marjının rahatça içindedir.
+
+Takas da aile dışına taşınır: C7, dört adversaryal kümenin dördünde C6'nın gerisindedir (Tablo~\ref{tab:10}-A; betimsel, ön kayıtsız). Örüntü kısayol öğrenmesi çerçevesiyle tutarlıdır \citep{geirhos2020shortcut,sen2020what}: zor artırma, soruyla örtüşen cümlede cevap arama kısayolunu zayıflatırken yerine ``dikkat dağıtıcı varsa cevap başka cümlededir'' kısayolunu koyuyor olabilir (doğrudan sınanmamıştır). Adversaryal artırma çalışmaları \citep{wang2018,bartolo2021improving} dayanıklılık kazancını raporlar; cevaplanamaz kontrollerdeki bu bedel o değerlendirmelerde görünmeyebilir.
+
+\subsection{Zor artırmanın mekanizması ve takas eğrisi}
+
+C6 aynı anda veri miktarını, dikkat dağıtıcı konumunu ve sahte cevap türünü değiştirir. A3 ailesi bu üç bileşeni ayırır, A4 ailesi ise C6 ile C7 arasındaki takası eşit boyutta yeniden çizer; Tablo~\ref{tab:11} kolların düzeylerini (A) ve ön kayıtlı testleri (B) verir.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabular}{lrrrrr}
+\toprule
+A. Kol & \makecell[r]{Eğitim \\ örneği} & Dev F1 & AddSent F1 & T1 F1 & \makecell[r]{T3b \\ çekimserlik (\%)} \\
+\midrule
+C3 (taban) & \mbox{123.241} & \mbox{88,63 $\pm$ 0,34} & \mbox{59,49 $\pm$ 2,22} & \mbox{55,00 $\pm$ 3,57} & \mbox{89,34 $\pm$ 0,36} \\
+C3+dup & \mbox{137.770} & \mbox{88,50 $\pm$ 0,11} & \mbox{60,74 $\pm$ 2,14} & \mbox{53,78 $\pm$ 3,11} & \mbox{88,63 $\pm$ 1,69} \\
+C6 & \mbox{137.770} & \mbox{88,45 $\pm$ 0,47} & \mbox{82,30 $\pm$ 0,36} & \mbox{81,55 $\pm$ 0,49} & \mbox{66,70 $\pm$ 5,47} \\
+C6-son & \mbox{137.770} & \mbox{88,66 $\pm$ 0,16} & \mbox{83,71 $\pm$ 1,49} & \mbox{60,22 $\pm$ 5,20} & \mbox{68,51 $\pm$ 6,09} \\
+C6-tip & \mbox{137.943} & \mbox{88,56 $\pm$ 0,29} & \mbox{80,18 $\pm$ 0,72} & \mbox{76,80 $\pm$ 1,33} & \mbox{76,25 $\pm$ 1,93} \\
+R00 (r = 0) & \mbox{150.499} & \mbox{88,56 $\pm$ 0,17} & \mbox{81,04 $\pm$ 2,22} & \mbox{80,87 $\pm$ 2,12} & \mbox{74,08 $\pm$ 6,43} \\
+R25 (r = 0,25) & \mbox{150.499} & \mbox{88,38 $\pm$ 0,43} & \mbox{81,60 $\pm$ 1,46} & \mbox{80,82 $\pm$ 1,43} & \mbox{89,54 $\pm$ 1,14} \\
+R50 (r = 0,5) & \mbox{150.499} & \mbox{88,53 $\pm$ 0,11} & \mbox{80,94 $\pm$ 0,69} & \mbox{79,76 $\pm$ 1,38} & \mbox{91,56 $\pm$ 0,68} \\
+C7 (r = 1) & \mbox{150.499} & \mbox{88,64 $\pm$ 0,02} & \mbox{78,98 $\pm$ 1,10} & \mbox{77,77 $\pm$ 2,04} & \mbox{93,28 $\pm$ 0,65} \\
+\bottomrule
+\end{tabular}}
+\caption{Mekanizma ve ikiz oranı kolları. A: Seed 42–44 ortalaması $\pm$ ss (yeniden eğitilen koşular; bkz. Tablo~\ref{tab:10}); AddSent ve T1 adversaryal F1, T3b çekimserlik yüzdesi (yüksek iyi). Ortalamalar arası farklar test edilmemiştir. B: Aynı seed'li farklar (B $-$ A) ve düzeltmesiz \%95 GA; karar Holm sonrası (aile A3 ve A4, seed başına) üç seed'in üçünü gerektirir. Kalın değerler ölçütü sağlamayan seed'lerdir.}
+\label{tab:11}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xlll>{\raggedright\arraybackslash}X}
+\toprule
+B. Hipotez ve ölçüt & seed 42 & seed 43 & seed 44 & Karar \\
+\midrule
+H8a: AddSent, C3+dup $\rightarrow$ C6 (GA alt > 0) & \makecell[l]{+18,95 \\ {}[16,47; 21,74]} & \makecell[l]{+23,19 \\ {}[20,51; 25,88]} & \makecell[l]{+22,53 \\ {}[19,77; 25,37]} & Sağlandı (3/3) \\
+H8b: T1, C6-son $\rightarrow$ C6 (GA alt > 0) & \makecell[l]{+18,37 \\ {}[15,91; 20,83]} & \makecell[l]{+17,98 \\ {}[15,64; 20,54]} & \makecell[l]{+27,64 \\ {}[24,79; 30,57]} & Sağlandı (3/3) \\
+H8c: AddSent, C6-tip $\rightarrow$ C6 (GA alt > 0) & \makecell[l]{\textbf{+1,08} \\ {}\textbf{[$-$0,51; 2,62]}} & \makecell[l]{+2,55 \\ {}[0,96; 4,20]} & \makecell[l]{+2,73 \\ {}[1,01; 4,52]} & Sağlanmadı (2/3) \\
+H8d: AddSent, C3+dup $\rightarrow$ C6-son (GA alt > 0) & \makecell[l]{+21,20 \\ {}[18,55; 23,99]} & \makecell[l]{+25,87 \\ {}[23,00; 28,74]} & \makecell[l]{+21,83 \\ {}[19,25; 24,57]} & Sağlandı (3/3) \\
+H9a: T3b çekimserlik, R00 $\rightarrow$ C7 (GA alt > 0) & \makecell[l]{+18,99 \\ {}[17,34; 20,73]} & \makecell[l]{+13,51 \\ {}[12,08; 15,02]} & \makecell[l]{+25,10 \\ {}[23,27; 26,88]} & Sağlandı (3/3) \\
+H9b: AddSent, R00 $\rightarrow$ C7 (GA üst < 0) & \makecell[l]{$-$3,25 \\ {}[$-$5,03; $-$1,53]} & \makecell[l]{\textbf{$-$0,47} \\ {}\textbf{[$-$2,41; 1,36]}} & \makecell[l]{$-$2,44 \\ {}[$-$4,00; $-$0,78]} & Sağlanmadı (2/3) \\
+H9d, r = 0,25: T3b çekimserlik, C7 $\rightarrow$ R25 (GA alt > $-$5) & \makecell[l]{$-$2,99 \\ {}[$-$3,92; $-$2,10]} & \makecell[l]{\textbf{$-$5,53} \\ {}\textbf{[$-$6,46; $-$4,64]}} & \makecell[l]{$-$2,72 \\ {}[$-$3,61; $-$1,83]} & Sağlanmadı (2/3) \\
+H9d, r = 0,25: AddSent, R00 $\rightarrow$ R25 (GA alt > $-$3) & \makecell[l]{\textbf{$-$1,76} \\ {}\textbf{[$-$3,40; $-$0,21]}} & \makecell[l]{+2,96 \\ {}[1,26; 4,51]} & \makecell[l]{+0,49 \\ {}[$-$1,00; 2,00]} & Sağlanmadı (2/3) \\
+H9d, r = 0,5: T3b çekimserlik, C7 $\rightarrow$ R50 (GA alt > $-$5) & \makecell[l]{$-$2,72 \\ {}[$-$3,52; $-$1,92]} & \makecell[l]{$-$1,87 \\ {}[$-$2,67; $-$1,11]} & \makecell[l]{$-$0,58 \\ {}[$-$1,34; 0,18]} & Sağlandı (3/3) \\
+H9d, r = 0,5: AddSent, R00 $\rightarrow$ R50 (GA alt > $-$3) & \makecell[l]{$-$0,77 \\ {}[$-$2,44; 0,91]} & \makecell[l]{+1,65 \\ {}[$-$0,08; 3,36]} & \makecell[l]{$-$1,18 \\ {}[$-$2,85; 0,51]} & Sağlandı (3/3); H9d sağlandı \\
+\bottomrule
+\end{tabularx}}
+\addtocounter{table}{-1}\caption{(devam)}
+\end{table}
+
+\textbf{Veri miktarı belirleyici değildir (H8a sağlanmıştır).} Aynı boyuttaki C3+dup'a göre C6, AddSent'te +18,95 ile +23,19 F1 öndedir ve C3+dup'ın düzeyi C3'ünkine yakındır (betimsel); dolayısıyla ilk turda ikincil karıştırıcı olarak not edilen \%11,8'lik büyüme kazancı açıklamıyor görünmektedir.
+
+\textbf{Konum çeşitliliği gerekli görünmektedir (H8b ve H8d sağlanmıştır).} Hep sonda yerleştirilen dikkat dağıtıcılar da AddSent'te yüksek düzey verir (C6-son 83,71 $\pm$ 1,49), büyük olasılıkla AddSent dikkat dağıtıcısı da paragraf sonunda olduğu için. Ancak dikkat dağıtıcı paragraf başına taşındığında (T1) C6-son çöker (seed başına 54,26–63,79; C6'nın farkı +17,98 ile +27,64). Bu, Wang ve Bansal'ın \citep{wang2018} konum ipucu uyarısıyla ve konum yanlılığı bulgusuyla \citep{ko2020look} uyumludur; C6'nın ADT'deki H1 başarısı (Bölüm 5.5) da bu çeşitliliğe bağlanabilir, ama bu bağ doğrudan sınanmamıştır.
+
+\textbf{Tür eşleşmesinin katkısı küçüktür (H8c sağlanmamıştır, 2/3).} Tür eşleşmesinin 1–3 F1'lik katkısı iki seed'de anlamlıdır (+2,55 ve +2,73); seed 42'de fark Holm sonrası anlamlı değildir (+1,08 [$-$0,51; 2,62]; düzeltmesiz tek yönlü p = 0,084), bu yüzden ön kayıtlı 3/3 ölçütü sağlanmamıştır. C6-tip bozma değerlerini, konumları ve örnek alt kümesini de yeniden çektiği için fark yalnızca türe atfedilemez (Bölüm 3.5); soruyla örtüşme ve dil bilgisine uygunluk da yalıtılmamıştır.
+
+\textbf{Eşit boyutta takas (H9a sağlanmış, H9b sağlanmamıştır).} Eğitim boyutu 150.499'da sabitken ikizler T3b çekimserliğini her seed'de artırır (R00 $\rightarrow$ C7: +13,51 ile +25,10); C7'nin T3b kazancı örnek sayısından gelmez, ama ikiz içeriği ile eğitimdeki cevaplanamaz oranı birlikte değiştiğinden bu iki etki ayrıştırılamaz. Eşit boyuttaki AddSent bedeli seed 42 ve 44'te anlamlı ($-$3,25 ve $-$2,44), seed 43'te anlamsızdır ($-$0,47 [$-$2,41; 1,36]); H9b bu nedenle sağlanmamıştır (2/3).
+
+Seed 42 ve 44'te eşit boyuttaki bedel ilk turdaki C6 $\rightarrow$ C7 kaybına benzer büyüklükte olduğundan ($-$3,25'e karşı $-$3,33; $-$2,44'e karşı $-$2,53; test edilmemiş, keşifsel), boyut ya da oran karıştırıcısı önceki bedelin ancak bir kısmını açıklayabilir.
+
+\textbf{Takas eğrisi (H9c betimsel; H9d sağlandı).} T3b çekimserliği ikiz oranıyla tek yönlü artar (Tablo~\ref{tab:11}-A); AddSent'teki tek yönlü azalma tahmini ise tutmamıştır, en yüksek değer R25'tedir (H9c betimsel bir tahmindir, test edilmemiştir).
+
+H9d r = 0,5 için sağlanmıştır: R50, T3b'de C7'ye göre $-$5 marjının ($-$2,72 ile $-$0,58), AddSent'te R00'a göre $-$3 marjının ($-$1,18 ile +1,65) içinde kalır. r = 0,25 iki bileşende de birer seed'de başarısızdır (T3b'de seed 43: $-$5,53; AddSent'te seed 42: $-$1,76 [$-$3,40; $-$0,21], Holm sonrası anlamsız, düzeltmesiz tek yönlü p = 0,068).
+
+Sonradan yapılmış betimsel bir okumayla R50, sınanan kollar arasında en dengeli noktadır: T3b çekimserliği (91,56 $\pm$ 0,68) C3'ünkine (89,34 $\pm$ 0,36) yakındır, yeni cevaplanamaz kontrollerde \%91,38–93,46 çekimserlik verir ve dört aile dışı adversaryal kümenin dördünde C7'nin önündedir (Tablo~\ref{tab:10}; test edilmemiştir). Ancak R50 AddSent'te ve T1'de C6'nın gerisindedir (Tablo~\ref{tab:11}) ve H9d bir üstünlük değil, daha-kötü-olmama sonucudur; ara ikiz oranı ilk turdaki ``yer değiştiren takas''ı gevşetir, ortadan kaldırmaz.
+
+\subsection{Seed genişletme ve istatistiksel sağlamlık}
+
+\textbf{Beş seed (B1).} H10a ve H10b beş seed'in beşinde sağlanmıştır. C3 $\rightarrow$ C6 AddSent farkı +19,84 ile +24,72, T3b çekimserlik farkı $-$16,90 ile $-$27,95 puan arasındadır. Ancak seed 42–44'teki farklar önceki turun aynı koşularına (ADT replikasyon denetimi ve H3) aittir; bağımsız yineleme yalnızca seed 45–46'dır ve ikisi de sağlanmıştır (2/2; AddSent'te +23,63 ve +19,84, T3b'de $-$22,16 ve $-$18,95).
+
+\textbf{H10c sağlanmamıştır (2/5).} C6 $\rightarrow$ C7 AddSent farkı seed 42–44'te $-$3,33, $-$4,09 ve $-$2,53'tür ve bu seed'lerde Holm sonrası anlamlı değildir (GA alt sınırları $-$4,99, $-$5,91 ve $-$4,14). Yeni iki seed'de fark marjın içindedir ($-$1,12 [$-$2,88; 0,55] ve $-$0,40 [$-$2,01; 1,33]). Sonuç önceki H4b-ii kararıyla tutarlıdır; C7'nin bedeli seed'e göre değişmektedir (betimsel; beş seed ortalamaları Ek materyal, Bölüm S-Q2.9'dadır).
+
+\textbf{Holm düzeltmesi.} İlk turun ön kayıtlı aileleri B = 2.000 ve Holm düzeltmesiyle yeniden sınanmıştır. Kararların hiçbiri değişmemiştir: H1 3/3, H2 2/3, H3 0/3, H4a 3/3, H4b-i 3/3, H4b-ii 0/3, H4c 3/3, H4d 1/3. GA sınırları yalnızca küçük ölçüde değişir (Ek materyal, Bölüm S-Q2.10).
+
+\textbf{İç içe bootstrap.} Eşik kestirimindeki belirsizlik hesaba katıldığında AS1'in tablosu belirgin biçimde zayıflar: 500 dev örneklemli yalnız-dev sayımında tuned 8/2, platt+ls 7/0; iç içe bootstrap'ta 2/0 ve 4/0 anlamlı kazanç/\allowbreak{}kayıp verir (Bölüm 5.2'deki 1.000 örneklemli sayımlar: 7/2 ve 8/0). Tuned'ın aralıkları çok daha fazla genişler ve iki anlamlı kaybı da anlamsızlaşır (ör. C0'da [$-$0,42; $-$0,00] $\rightarrow$ [$-$1,35; 0,91]), platt+ls ise hiçbir koşuda anlamlı kayıp vermez; bu, kalibre kuralın eşik belirsizliğine ham eşikten daha dayanıklı olduğu yorumuyla ve kıyaslama varyansının holdout örneklemi gibi kaynaklarını hesaba katma önerisiyle \citep{bouthillier2021accounting} tutarlıdır.
+
+\textbf{AURC ve ECE.} Doğrulayıcılı yedi koşunun hiçbirinde füzyon puanının AURC'si yalnız $-$d puanınınkinden düşük değildir (belirsizlik hesaplanmamıştır; bkz. \citep{varshney2022investigating}), ECE ise kutu seçimine büyük ölçüde duyarsızdır ve her koşu ve ayarda platt+ls'in ECE'si platt'ınkinin yaklaşık yarısı ya da altındadır (Ek materyal, Bölüm S-Q2.10).
+
+\textbf{Veri kalitesi (keşifsel).} NLI ön kontrolü, 200 C6 dikkat dağıtıcısının 2'sini (\%1,0; Wilson \%95 [0,27; 3,57]) altın cevabı içerir gibi işaretlemiş; kör olmayan elle incelemede ikisinin de NLI yanlış pozitifi olduğu görülmüştür (Ek materyal, Bölüm S-Q2.11). T3b'nin 200 sorusunun 4'ü (\%2,0; [0,78; 5,03]) hâlâ cevaplanabilir gibi işaretlenmiştir; bunların bir kısmı gerçek etiket hatası olabilir. Ön kontrol insan değerlendirmesinin yerini tutmaz ve T4b, T5b ile T7b'ye uygulanmamıştır; ön kayıtlı iki değerlendiricili denetim (Cohen $\kappa$) yapılmadığından C6 ve T3b'deki gerçek gürültü oranı bilinmemektedir.
+
+\textbf{Ölçek (B2).} DeBERTaV3-large'da C6-large, C3-large'ı AddSent adversaryal F1'inde üç seed'in üçünde geçer (H11a sağlandı: +23,66 [20,96; 26,35], +23,48 [20,81; 26,17] ve +20,69 [18,16; 23,23]); seed ortalaması 64,81 $\pm$ 2,26'dan 87,42 $\pm$ 1,12'ye çıkar. Cevap verme yanlılığı ölçekte de sürer: T3b çekimserliği 91,63 $\pm$ 0,52'den 69,46 $\pm$ 4,40'a iner (H11b sağlandı: $-$17,52, $-$21,89 ve $-$27,11 puan). Dev F1'de daha-kötü-olmama ölçütü (GA alt > $-$0,5) yalnız seed 42'de sağlanır (+0,19 [$-$0,14; 0,52]); seed 43 ve 44'te farklar $-$0,45 [$-$0,79; $-$0,12] ve $-$0,36 [$-$0,71; $-$0,02]'dir ve her iki GA da sıfırı dışlar (H11c sağlanmadı, 1/3). Ölçek AdversarialQA'da (T2) düzeyi yükseltir; C3-large (40,26 $\pm$ 1,19) ile C6-large (40,53 $\pm$ 1,80) ortalamaları benzerdir (test edilmemiştir).
+
+\subsection{Hata analizi}
+
+Adversaryal varyantların tümü cevaplanabilir olduğundan asıl soru, model çekimser kaldığında doğru cevabı bulup bulmadığıdır. Seed 42 ve platt kuralıyla DeBERTaV3-base, AddSent'te çekimser kaldığı 891 varyantın \%60,4'ünde doğru aralığı zaten en üst sıraya koyar (RoBERTa-base'de bu oran \%48,5'tir). Yani saldırı bu durumlarda büyük olasılıkla aralık seçimini değil, cevaplanabilirlik güvenini bozar. Kolay artırmalı model daha az varyantta çekimser kalır (829), ancak bunlarda doğru aralık oranı daha düşüktür (\%56,8). C6 yalnızca 247 varyantta çekimser kalır ve bunların \%63,6'sında en iyi aralık hâlâ tam doğrudur. Demek ki zor artırma yanlış çekimserliklerin sayısını azaltır ama niteliğini değiştirmiyor görünür; kalanlar da çoğunlukla okuma değil karar hatasıdır. Bu bulgular tek seed'e ve platt kuralına dayandığı için Tablo~\ref{tab:6}'daki verifier sonuçlarıyla birebir eşleşmez.
+
+Grup analizinde C1 s42 default'tan E2 platt+ls'e en büyük artış cevaplanamaz sorulardadır (+7,77; cevaplanabilir sorularda +4,37). E3 verifier, E2 platt+ls'e göre cevaplanamaz sorularda +1,21 kazanır, cevaplanabilir sorularda 0,50 kaybeder. Bu örüntü, doğrulayıcının yeni bilgi eklemekten çok karar noktasını kaydırdığı yorumuyla tutarlıdır. Uzun cevaplar (> 6 sözcük; 78,66–85,14) ve why soruları (77,50–84,69) tüm sistemlerde görece zordur. Tipik bir örnekte ``What was the final score of Super Bowl 50?'' sorusuna ``The final score of Champ Bowl 40 was 7.'' cümlesi eklenir. En iyi aralık doğru cevapta (24–10) kalır, ancak model çekimser kalır (Ek materyal, Tablo S21–S23).
+
+Şekil~\ref{fig:3}, C2\_\allowbreak{}r tabanı ile C6\_\allowbreak{}r'yi aynı seed'de (42) ve aynı AddSent varyantlarında karşılaştırır; kurallar holdout'ta öğrenilmiştir (C2\_\allowbreak{}r için platt, C6\_\allowbreak{}r için verifier). Örnekler elle değil sabit bir kuralla seçilmiştir. Tabanın F1'i 0, C6'nın F1'i 1 olan varyantlar tabanın hata türüne göre ayrılmış ve her türden, farklı sorulara ait, bağlamı en kısa iki örnek alınmıştır. Temsil gücü için sayımlar: 2.560 varyantın 624'ünde taban yanılırken C6 tam doğru cevap verir; tersi yalnızca 6 varyantta görülür (yalnızca tam eşleşmeler sayılmıştır). Tabanın F1'i 0 olan 989 varyantın 895'inde hata kaynağı çekimserliktir, 72'sinde ise taban eklenen cümledeki sahte cevabı verir. Beşinci örnek bilinçli olarak eklenmiş bir ters örnektir: altın cümle silinip dikkat dağıtıcı bırakıldığında (T3b) taban doğru biçimde çekimser kalır, C6 ise dikkat dağıtıcıdan cevap verir. T3b'nin 2.243 sorusunun 554'ünde bu örüntü, 14'ünde tersi görülür. Bu, Bölüm 5.6'daki cevap verme yanlılığının nitel karşılığıdır.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/sekil3_nitel_tr.png}
+\caption{C2\_r tabanı ile C6\_r'nin niteliksel karşılaştırması (seed 42). Örnek 1–4: tabanın yanıldığı, C6'nın doğru cevapladığı AddSent varyantları (sabit seçim kuralı; metne bakınız). Örnek 5: C6'nın cevaplanamaz bir T3b sorusunu dikkat dağıtıcıdan cevapladığı ters örnek.}
+\label{fig:3}
+\end{figure}
+
+\subsection{LLM taban çizgisi (aile C1; AS5)}
+
+Buraya kadarki bulgular ince ayarlı kodlayıcılara aitti. Aile C1, sıfır örnekli, talimatla ayarlanmış bir LLM'in aynı paragraf ve sorularda bu kodlayıcılara göre nerede durduğunu sorar (AS5). Model, 4-bit NF4 \citep{dettmers2023qlora} biçiminde yüklenen Qwen2.5-7B-Instruct'tır \citep{qwen2024qwen25}; kurgu Bölüm 3.6'da, ön kayıt Bölüm 4.5'tedir.
+
+Karşılaştırma mimariler arası değil, sistemler arasıdır. Kodlayıcılar holdout'ta uydurulan karar kurallarını korur; LLM ise eşik ya da kalibrasyon olmadan kendi \texttt{unanswerable} çıktısıyla çekimser kalır. Her ölçütte LLM-Z, ön kayıtta o ölçüt için seçilmiş güçlü bir kodlayıcıyla karşılaştırılır: AddSent'te C6, T3b'de C3, dev2000'de C2.
+
+LLM tek koşudur ve her seed'in kodlayıcısıyla (\texttt{\_\allowbreak{}\allowbreak{}r} koşuları) aynı sorularda eşleştirilir. Açgözlü kod çözmede LLM'in seed değişkenliği tanımsızdır. Bu yüzden 3/3 ölçütü yalnız kodlayıcıların seed değişkenliğini yansıtır; LLM için asıl belirsizlik kaynakları olan istem, nicemleme ve model seçimini kapsamaz. Sonuçlar Tablo~\ref{tab:12}'dedir.
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xllll}
+\toprule
+Hipotez ve ölçüt & seed 42 & seed 43 & seed 44 & Karar \\
+\midrule
+H13a: AddSent adv F1, C6 $\rightarrow$ LLM-Z (GA üst < 0) & \makecell[l]{82,06 $\rightarrow$ 64,24; $-$17,82 \\ {}[$-$20,72; $-$14,90]} & \makecell[l]{82,12 $\rightarrow$ 64,24; $-$17,89 \\ {}[$-$20,79; $-$14,84]} & \makecell[l]{82,71 $\rightarrow$ 64,24; $-$18,48 \\ {}[$-$21,45; $-$15,46]} & Sağlandı (3/3) \\
+H13b: T3b çekimserlik (\%), C3 $\rightarrow$ LLM-Z (GA üst < 0) & \makecell[l]{88,94 $\rightarrow$ 78,91; $-$10,03 \\ {}[$-$11,73; $-$8,29]} & \makecell[l]{89,66 $\rightarrow$ 78,91; $-$10,74 \\ {}[$-$12,44; $-$9,01]} & \makecell[l]{89,43 $\rightarrow$ 78,91; $-$10,52 \\ {}[$-$12,04; $-$8,83]} & Sağlandı (3/3) \\
+H13c: dev2000 F1, C2 $\rightarrow$ LLM-Z (GA üst < 0) & \makecell[l]{89,48 $\rightarrow$ 78,16; $-$11,32 \\ {}[$-$13,10; $-$9,43]} & \makecell[l]{89,41 $\rightarrow$ 78,16; $-$11,25 \\ {}[$-$13,01; $-$9,38]} & \makecell[l]{89,06 $\rightarrow$ 78,16; $-$10,90 \\ {}[$-$12,70; $-$8,99]} & Sağlandı (3/3) \\
+H13d: NQ-temiz F1, C2 $\rightarrow$ LLM-Z (iki yönlü GA) & \makecell[l]{71,32 $\rightarrow$ 72,43; +1,11 \\ {}[$-$0,44; 2,58]} & \makecell[l]{70,97 $\rightarrow$ 72,43; +1,46 \\ {}[$-$0,15; 3,03]} & \makecell[l]{70,45 $\rightarrow$ 72,43; +1,98 \\ {}[0,37; 3,52]} & Betimsel \\
+\bottomrule
+\end{tabularx}}
+\caption{Aile C1. H13a–c ön kayıtlı birincil, H13d ön kayıtlı betimseldir (yön kaydedilmemiştir; Holm dışı). Her hücre kodlayıcı $\rightarrow$ LLM-Z düzeyini, farkı (B $-$ A) ve düzeltmesiz \%95 GA'yı verir (eşleştirilmiş bootstrap, B = 2.000, seed 0). Karar, Holm sonrası (aile C1, seed başına) üç seed'in üçünü gerektirir. Birim AddSent'te orijinal soru grubudur (grubun en kötü F1'i); T3b'de soru başına çekimserlik (\%), dev2000 ve NQ-temiz'de soru başına F1'dir. LLM tek koşu olduğundan LLM-Z düzeyi üç sütunda aynıdır.}
+\label{tab:12}
+\end{table}
+
+\textbf{H13a–c sağlanmıştır (ön kayıtlı birincil, 3/3).} LLM-Z, AddSent adversaryal F1'inde C6'nın 17,82–18,48, dev2000'de C2'nin 10,90–11,32 F1 gerisindedir; T3b'de C3'ten 10,03–10,74 puan daha az çekimser kalır. Dokuz GA üst sınırının en büyüğü $-$8,29'dur. Tek yönlü p her testte 0,0005'tir; bu, B = 2.000 ile ulaşılabilecek en küçük değerdir (1/2.001).
+
+\textbf{H13b: LLM-Z, T3b'de C3'ten daha sık cevap verir.} LLM-Z, altın cümlesi silinmiş, dikkat dağıtıcısı korunmuş T3b sorularının \%21,09'unu cevaplar (türetilmiş). Ancak temiz dev2000'de de yalnız \%35,60 oranında çekimser kalır (gerçek cevaplanamaz oranı \%50,05). Dolayısıyla T3b farkının bir kısmı genel bir aşırı cevaplama eğiliminden gelebilir (betimsel).
+
+LLM için dikkat dağıtıcısız bir SQuAD kontrolü (T3a) koşulmadığından bu iki etki SQuAD'da ayrılamaz. Dikkat dağıtıcının katkısına ilişkin tek işaret NQ'dadır: LLM-Z'nin çekimserliği dikkat dağıtıcısız NQ-T3a'dan (\%80,21) dikkat dağıtıcılı NQ-T3b'ye (\%67,95) 12,26 puan düşer (Bölüm 5.13). Bu, dikkat dağıtıcıya bağlı bir eğilimle tutarlıdır (keşifsel, tek koşu, test edilmemiştir).
+
+\textbf{Betimsel konum.} LLM-Z'nin AddSent F1'i (64,24), artırmasız C3'ün (59,49 $\pm$ 2,22; Tablo~\ref{tab:11}) ve C2'nin (59,47 $\pm$ 1,10; Bölüm 5.13) üstünde, C6'nın (82,30 $\pm$ 0,36) altındadır. T3b çekimserliği (\%78,91) de C3 (\%89,34 $\pm$ 0,36) ile C6 (\%66,70 $\pm$ 5,47) arasında kalır. Bu karşılaştırmalar ön kayıtsızdır ve test edilmemiştir. LLM'in iki eksende iki kodlayıcı ucu arasında durması, takasın LLM'de var olduğunu göstermez; temiz başarımda ise LLM-Z belirgin biçimde geridedir (H13c).
+
+\textbf{İkincil göstergeler (ön kayıtlı ikincil, betimsel).} LLM-Z, dikkat dağıtıcılı dört cevaplanamaz kontrolde (T3b, T4b, T5b, T7b) soruların \%21,09–27,07'sini cevaplar (türetilmiş). Örüntü karışıktır: T5b'de C3'ten daha sık çekimser kalır (\%72,93'e karşı \%60,36; Tablo~\ref{tab:10}), T4b'de (\%74,64'e karşı \%86,92) ve T7b'de (\%77,74'e karşı \%93,12) ise C3'ün gerisindedir (test edilmemiştir). Dikkat dağıtıcısız SQuAD kontrolü olmadığından bu oranlar dikkat dağıtıcıya bağlanamaz. Çekimser kalınmayan çıktıların paragrafta birebir geçme oranı AddSent'te \%95,34, SQuAD kümelerinde \%85,40–95,34'tür; model aralık kopyalama talimatına büyük ölçüde uyar (bütün oranlar: Ek materyal, Tablo S-Q3.2).
+
+\textbf{LLM-F (ön kayıtlı ikincil, tek koşu, test edilmemiştir).} Üç örnekli LLM-F, LLM-Z'ye göre AddSent F1'ini 64,24'ten 70,12'ye çıkarır; T3b çekimserliğini \%78,91'den \%66,47'ye, dev2000 F1'ini 78,16'dan 73,41'e indirir. C6'dan farklı olarak temiz başarım da geriler. Z ile F farklı toplu işleme ayarlarıyla koşulduğundan (Sapma 3) fark yalnız isteme bağlanamaz; yine de istem duyarlılığının küçük olmadığını düşündürür.
+
+\textbf{H13d (ön kayıtlı, betimsel).} NQ-temiz'de LLM-Z ile SQuAD'da eğitilmiş C2 arasındaki farkın nokta kestirimleri +1,11 ile +1,98 arasındadır; GA yalnız seed 44'te sıfırı dışlar. Sayfa-ayrık alt kümede nokta kestirimleri $-$0,52 ile +1,15 arasındadır ve üç GA da sıfırı içerir. İki sistem NQ'da benzer düzeydedir ve NQ'da eğitilmiş kolların çok gerisindedir (Bölüm 5.13).
+
+Sonuçlar tek bir modele, tek bir nicemleme ayarına ve iki sabit isteme dayanır; ``LLM'ler kodlayıcıların gerisindedir'' biçiminde genellenmemelidir; olası veri bulaşması Bölüm 6.4'te ele alınır.
+
+\subsection{NQ'da eğitimle tekrar (aile C2; AS5)}
+
+Bölüm 5.4–5.10'daki dayanıklılık bulguları tek bir eğitim veri setine dayanıyordu; B3 (Bölüm 5.7) ise SQuAD'da eğitilmiş modelleri yeniden eğitmeden NQ'ya aktarmıştı. Aile C2'de C3, C6, C7 ve R50 reçeteleri NQ eğitim verisiyle baştan uygulanır; kollar N3, N6, N7 ve N5'tir (Bölüm 3.6). Testler Tablo~\ref{tab:13}'te, bütün sistemlerin betimsel düzeyleri Tablo~\ref{tab:14}'tedir. NQ-D ve NQ-T3b eğitimdeki üreticiyle kurulduğundan, AddSent gibi ``aynı üretici'' testleridir (Bölüm 4.5).
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xlll>{\raggedright\arraybackslash}X}
+\toprule
+Hipotez ve ölçüt & seed 42 & seed 43 & seed 44 & Karar \\
+\midrule
+H14a: NQ-D adv F1, N3 $\rightarrow$ N6 (GA alt > 0) & \makecell[l]{+20,82 \\ {}[17,79; 23,77]} & \makecell[l]{+29,87 \\ {}[26,67; 32,79]} & \makecell[l]{+28,76 \\ {}[25,74; 31,84]} & Sağlandı (3/3) \\
+H14b: NQ-T3b çekimserlik, N3 $\rightarrow$ N6 (GA üst < 0) & \makecell[l]{$-$71,20 \\ {}[$-$74,45; $-$67,80]} & \makecell[l]{$-$79,32 \\ {}[$-$82,13; $-$76,36]} & \makecell[l]{$-$67,95 \\ {}[$-$71,34; $-$64,40]} & Sağlandı (3/3): yanlılık yinelenir \\
+H14c: NQ-T3b çekimserlik, N3 $\rightarrow$ N7 (GA alt > $-$5) & \makecell[l]{+9,16 \\ {}[5,76; 12,56]} & \makecell[l]{+3,10 \\ {}[0,30; 6,06]} & \makecell[l]{+13,00 \\ {}[9,45; 16,54]} & Sağlandı (3/3) \\
+H14d: NQ-temiz F1, N3 $\rightarrow$ N6 (GA alt > $-$0,5) & \makecell[l]{\textbf{$-$2,19} \\ {}\textbf{[$-$2,95; $-$1,43]}} & \makecell[l]{+0,51 \\ {}[$-$0,22; 1,25]} & \makecell[l]{+0,66 \\ {}[$-$0,00; 1,37]} & Sağlanmadı (2/3) \\
+H14e-T3b: NQ-T3b çekimserlik, N7 $\rightarrow$ N5 (GA alt > $-$5) & \makecell[l]{\textbf{$-$11,67} \\ {}\textbf{[$-$14,18; $-$9,16]}} & \makecell[l]{\textbf{$-$5,32} \\ {}\textbf{[$-$7,53; $-$3,40]}} & \makecell[l]{\textbf{$-$8,42} \\ {}\textbf{[$-$10,93; $-$6,06]}} & Sağlanmadı (0/3) \\
+H14e-D: NQ-D adv F1, N3 $\rightarrow$ N5 (GA alt > 0) & \makecell[l]{+26,40 \\ {}[23,51; 29,33]} & \makecell[l]{+27,30 \\ {}[24,23; 30,36]} & \makecell[l]{+25,61 \\ {}[22,46; 28,66]} & Sağlandı (3/3); H14e sağlanmadı \\
+\bottomrule
+\end{tabularx}}
+\caption{Aile C2 (ön kayıtlı birincil): aynı seed'li farklar (B $-$ A) ve düzeltmesiz \%95 GA (eşleştirilmiş bootstrap, B = 2.000, seed 0). Karar Holm sonrası (aile C2, seed başına altı test) üç seed'in üçünü gerektirir; H14e iki bileşenin ikisinin de 3/3 sağlanmasını ister (Sapma 5). NQ-D'de birim 816 orijinal soru grubudur (grubun en kötü F1'i), NQ-T3b'de 677 sorunun her biri için çekimserliktir (\%), NQ-temiz'de soru başına F1'dir. Kalın değerler ölçütü sağlamayan seed'lerdir. ``$-$0,00'', sıfırın hemen altındaki bir sınırın iki ondalığa yuvarlanmış hâlidir.}
+\label{tab:13}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth,max totalheight=0.93\textheight}{\begin{tabular}{lrrrrrrr}
+\toprule
+Sistem & NQ F1 & \makecell[r]{NQ-D F1 \\ (en kötü)} & NQ-T3b çek. & NQ-T3a çek. & SQuAD dev F1 & AddSent F1 & T3b çek. \\
+\midrule
+N3 & \makecell[r]{83,90 \\ {}$\pm$ 1,01} & \makecell[r]{48,42 \\ {}$\pm$ 3,90} & \makecell[r]{80,16 \\ {}$\pm$ 5,78} & \makecell[r]{74,00 \\ {}$\pm$ 3,55} & \makecell[r]{67,20 \\ {}$\pm$ 0,40} & \makecell[r]{39,66 \\ {}$\pm$ 3,44} & \makecell[r]{88,23 \\ {}$\pm$ 2,02} \\
+N6 & \makecell[r]{83,56 \\ {}$\pm$ 1,31} & \makecell[r]{74,90 \\ {}$\pm$ 2,56} & \makecell[r]{7,34 \\ {}$\pm$ 0,09} & \makecell[r]{77,30 \\ {}$\pm$ 4,89} & \makecell[r]{66,75 \\ {}$\pm$ 0,35} & \makecell[r]{57,44 \\ {}$\pm$ 6,49} & \makecell[r]{51,20 \\ {}$\pm$ 16,63} \\
+N7 & \makecell[r]{84,05 \\ {}$\pm$ 0,55} & \makecell[r]{71,96 \\ {}$\pm$ 0,84} & \makecell[r]{88,58 \\ {}$\pm$ 0,98} & \makecell[r]{82,96 \\ {}$\pm$ 0,74} & \makecell[r]{66,94 \\ {}$\pm$ 0,88} & \makecell[r]{52,36 \\ {}$\pm$ 0,44} & \makecell[r]{91,87 \\ {}$\pm$ 0,99} \\
+N5 & \makecell[r]{84,22 \\ {}$\pm$ 1,34} & \makecell[r]{74,85 \\ {}$\pm$ 3,43} & \makecell[r]{80,11 \\ {}$\pm$ 4,14} & \makecell[r]{81,14 \\ {}$\pm$ 3,40} & \makecell[r]{66,76 \\ {}$\pm$ 0,62} & \makecell[r]{55,74 \\ {}$\pm$ 3,86} & \makecell[r]{88,50 \\ {}$\pm$ 2,36} \\
+C2 & \makecell[r]{70,92 \\ {}$\pm$ 0,44} & \mbox{–} & \mbox{–} & \mbox{–} & \makecell[r]{88,71 \\ {}$\pm$ 0,09} & \makecell[r]{59,47 \\ {}$\pm$ 1,10} & \makecell[r]{89,73 \\ {}$\pm$ 0,17} \\
+C3 & \makecell[r]{67,76 \\ {}$\pm$ 0,27†} & \makecell[r]{18,56 \\ {}$\pm$ 2,78†} & \makecell[r]{78,83 \\ {}$\pm$ 2,21†} & \makecell[r]{64,60 \\ {}$\pm$ 2,11†} & \makecell[r]{88,63 \\ {}$\pm$ 0,34} & \makecell[r]{59,49 \\ {}$\pm$ 2,22} & \makecell[r]{89,34 \\ {}$\pm$ 0,36} \\
+C6 & \makecell[r]{63,92 \\ {}$\pm$ 0,81†} & \makecell[r]{66,39 \\ {}$\pm$ 1,75} & \makecell[r]{23,04 \\ {}$\pm$ 10,10} & \makecell[r]{62,63 \\ {}$\pm$ 5,17†} & \makecell[r]{88,45 \\ {}$\pm$ 0,47} & \makecell[r]{82,30 \\ {}$\pm$ 0,36} & \makecell[r]{66,70 \\ {}$\pm$ 5,47} \\
+C7 & \makecell[r]{68,40 \\ {}$\pm$ 1,44†} & \makecell[r]{45,97 \\ {}$\pm$ 1,32} & \makecell[r]{93,60 \\ {}$\pm$ 0,61} & \makecell[r]{77,20 \\ {}$\pm$ 3,92†} & \makecell[r]{88,64 \\ {}$\pm$ 0,02} & \makecell[r]{78,98 \\ {}$\pm$ 1,10} & \makecell[r]{93,28 \\ {}$\pm$ 0,65} \\
+LLM-Z & \mbox{72,43} & \mbox{43,14†} & \mbox{67,95†} & \mbox{80,21†} & \mbox{78,16} & \mbox{64,24} & \mbox{78,91} \\
+LLM-F & \mbox{70,91} & \mbox{53,55†} & \mbox{44,46†} & \mbox{67,95†} & \mbox{73,41} & \mbox{70,12} & \mbox{66,47} \\
+\bottomrule
+\end{tabular}}
+\caption{Üçüncü tur betimsel düzeyleri (hipotez testi değildir). Değerler seed 42–44 ortalaması $\pm$ ss'dir; LLM tek koşudur ve SQuAD dev sütunu onun için dev2000 alt örneklemidir. NQ-D ve AddSent sütunları grubun en kötü F1'idir; çekimserlik (çek.) sütunları yüzdedir (yüksek iyi). † işaretli hücreler keşifseldir (ön kayıtsız; Sapma 4 ve 5). N kollarının NQ-T3a ve SQuAD sütunları, C6 ile C7'nin NQ-D ve NQ-T3b hücreleri ve LLM-F'nin işaretsiz hücreleri ön kayıtlı ikincil (betimsel) sonuçlardır. C satırları ilk turda (ADT, C7 ve C2\_r) yeniden eğitilen \texttt{\_\allowbreak{}\allowbreak{}r} koşularıdır ve her kol kendi holdout kuralını kullanır (doğrulayıcı füzyonu; C2'de platt). Bu yüzden C3, C6 ve C7'nin NQ F1 değerleri, bütün kuralları yalnız d puanı üzerinde kuran Tablo~\ref{tab:9}-B ile doğrudan karşılaştırılamaz (C2'nin platt kuralı oradaki tuned ile çakışır). ``–'', kümenin o kol için üretilmediğini gösterir.}
+\label{tab:14}
+\end{table}
+
+\textbf{Kazanç yinelenir (H14a sağlandı).} N6, NQ-D adversaryal F1'inde N3'ü 20,82–29,87 F1 geçer. Bu, SQuAD'daki C3 $\rightarrow$ C6 farkıyla (beş seed'de +19,84 ile +24,72; H10a) aynı mertebededir, üst ucu daha yüksektir (test edilmemiştir). NQ-D eğitimdeki üreticiyle kurulduğundan bu sonuç, AddSent'ten de dar bir ``aynı üretici'' kanıtıdır.
+
+\textbf{Yanlılık yinelenir (H14b sağlandı).} N6, NQ-T3b'de N3'ten 67,95–79,32 puan daha az çekimser kalır ve bu soruların yalnız \%7,24–7,39'unda çekimser kalır. Fark sayısal olarak SQuAD'dakinden ($-$16,90 ile $-$27,95; H10b) büyüktür, ancak iki büyüklük doğrudan karşılaştırılamaz: NQ-T3b'de dikkat dağıtıcı rastgele bir cümle sınırına yeniden eklenir (SQuAD T3b'de konum korunur; Sapma 5) ve eğitim önceli hedeften yüksektir. Dikkat dağıtıcısız NQ-T3a'da N6 (\%77,30 $\pm$ 4,89), N3'ten (\%74,00 $\pm$ 3,55) daha az çekimser kalmaz (ön kayıtlı ikincil, betimsel; test edilmemiştir). Bu, yanlılığın dikkat dağıtıcının varlığına bağlı olduğu yorumuyla ve SQuAD'daki T3a gözlemiyle (Bölüm 5.5) tutarlıdır.
+
+\textbf{İkizler yanlılığı giderir (H14c sağlandı).} N7, NQ-T3b'de N3'ten 3,10–13,00 puan daha sık çekimser kalır; SQuAD karşılığı H4a'ydı (+3,12 ile +4,55). Düzeltmesiz GA'lar sıfırı da dışlar, ama ön kayıtlı test yalnız daha-kötü-olmamayı sınar. İkizler ve NQ-T3b aynı silme mantığıyla kurulduğundan bu da bir ``aynı yapımda genelleme'' sonucudur.
+
+\textbf{Temiz başarım bir seed'de korunmaz (H14d sağlanmadı, 2/3).} Seed 43 ve 44'te farklar +0,51 ve +0,66'dır. Seed 42'de ise N6, N3'ün 2,19 F1 gerisindedir ve düzeltmesiz GA [$-$2,95; $-$1,43] tümüyle sıfırın altındadır. SQuAD'da C3 $\rightarrow$ C6 için ön kayıtlı bir temiz F1 testi yoktu; en yakın ön kayıtlı karşılıklar C7 için H4d (1/3) ve large için H11c'dir (1/3).
+
+\textbf{\%50 ikiz oranının ön kayıtlı dengesi NQ'da sağlanmaz (H14e).} H14e-D bileşeni sağlanır: N5, NQ-D'de N3'ü 25,61–27,30 F1 geçer. T3b bileşeni hiçbir seed'de sağlanmaz: N5, N7'den 5,32–11,67 puan daha az çekimser kalır (0/3). Betimsel olarak N5'in NQ-T3b çekimserliği N3'ünkine yakındır (\%80,11 $\pm$ 4,14 ve \%80,16 $\pm$ 5,78; test edilmemiştir). Ölçüt N7'ye göre tanımlandığından ve N7, N3'ü ortalamada yaklaşık 8 puan aştığından (türetilmiş), N5'in N3 düzeyinde kalması ölçütü karşılamaya yetmez.
+
+SQuAD'da R50'nin C7'ye göre T3b farkı $-$2,72 ile $-$0,58 arasındaydı ve H9d sağlanmıştı. Ayrıca H14e-D, H9d'nin aksine R00 benzeri eşit boyutlu bir kola değil N3'e göre tanımlanmıştır; bu yüzden daha gevşek bir ölçüttür.
+
+\textbf{Veri setleri arası aktarım (ön kayıtlı ikincil, betimsel).} Örüntü iki yönde de yön olarak görülür: NQ'da eğitilmiş N6, AddSent'te N3'ün önündedir (57,44 $\pm$ 6,49 ve 39,66 $\pm$ 3,44), T3b'de ise daha az çekimser kalır (\%51,20 $\pm$ 16,63 ve \%88,23 $\pm$ 2,02). SQuAD'da eğitilmiş C6, yeniden eğitilmeden NQ-T3b'de yalnız \%23,04 $\pm$ 10,10, C7 ise \%93,60 $\pm$ 0,61 oranında çekimser kalır (Tablo~\ref{tab:14}; test edilmemiştir).
+
+\textbf{Alan içi eğitim.} NQ-temiz'de N kollarının ortalamaları 83,56–84,22 F1'dir; yeniden eğitimsiz C2 ise 70,92 $\pm$ 0,44'te kalır (N3 ile türetilmiş fark 12,98; test edilmemiştir). Hedef etiketleriyle seçilen oracle eşik bile 71,79'u geçmediğinden (Tablo~\ref{tab:9}-B) bu açık eşik seçimiyle kapatılamaz; NQ'da eğitim ise onu büyük ölçüde kapatır (betimsel). Kollar eğitim boyutu ve öncel bakımından da farklı olduğundan açığın kaynağı tek bir etkene bağlanamaz. N kollarında eğitim önceli hedeften 16,63 puan yüksektir ve öncel uyarlaması uygulanmamıştır (Bölüm 4.5); bu kaymanın etkisini ölçmedik (Bölüm 6.4).
+
+\textbf{Sayfa örtüşmesine duyarlılık (keşifsel, ön kayıtsız).} Aile, 1.575 soruluk sayfa-ayrık alt kümede aynı eşikler ve seed başına Holm ile yeniden hesaplanmıştır (Bölüm 4.5; seed tabloları: Ek materyal, Tablo S-Q3.1). H14a, H14b ve H14e-D 3/3 kalır, H14e-T3b yine 0/3'tür; H14d 1/3'e iner. H14c 2/3'e düşer: seed 43'te nokta kestirimi ($-$0,88) marjın içindedir, ama GA [$-$6,61; 4,85] $-$5'i aşar. Bu, etki değişiminden çok 227 soruluk alt kümedeki güç kaybını yansıtıyor olabilir.
+
+Alan içi eğitimin temiz NQ'daki üstünlüğü alt kümede de sürer: N3 84,80 $\pm$ 1,24, C2 72,45 $\pm$ 0,86 F1 verir (fark tam kümede 12,98, alt kümede 12,35; test edilmemiştir). Örtüşme bu farkın başlıca kaynağı görünmemektedir. Ancak C2 de alt kümede yükseldiğinden alt küme daha kolay olabilir ve rastgele seçilmemiştir; ön kayıtsız bir analizde Holm hata oranı güvencesi de vermez. Ön kayıtlı kararlar tam kümeden verilir.
+
+Özetle NQ, eğitimdeki üreticiyle kurulmuş kümelerde SQuAD bulgularının çekirdeğini yineler: zor dikkat dağıtıcılar adversaryal F1'i artırır, dikkat dağıtıcılı cevaplanamaz kontrolde yanlılık doğurur, tam oranlı ikizler bu yanlılığı giderir. Temiz F1 ölçütü (H14d) ve \%50 oranının çekimserlik ölçütü (H14e) ise yinelenmez.
+
+\section{Tartışma}\label{sec:6}
+
+\subsection{Bulguların yorumu}
+
+Temiz veride hiyerarşi değişmemiştir: kazancın çoğu omurgadan, tutarlı ek katkı seed topluluğundan gelir (Bölüm 5.1); doğrulayıcılar ve iki artırma türü temiz F1'i seed gürültüsünün ötesinde değiştirmez. Ortak teşhis de aynıdır: zaaf, aralık seçiminden çok çekimserlik kararında görünmektedir.
+
+\textbf{Karar katmanı: öncel aktarılabildi, eşik aktarılamadı.} Saf etiket kaymasında EM önceli kayma büyüklüğünden küçük hatayla kestirir; platt+ls'in kazancı kaymayla büyür, ama $\pi_{s}$'ye yakın düzeylerde tuned'dan ayırt edilemez ve orta büyüklükteki kaymada her koşuda güvenilir değildir (H5a; Tablo~\ref{tab:9}).
+
+Natural Questions bu tabloyu sınırlar. Öncel yine kaymadan küçük hatayla kestirilir, ama platt+ls daha-kötü-olmama ölçütünü çoğu koşuda sağlamaz (H12a). Hedefte F1'i en büyükleyen çekimserlik gerçek öncelin üstündedir; bu, Bölüm 3.2'deki kurala göre f < 1 durumunun öngördüğü yöndür. Öncel ile koşullu dağılımın birlikte kaydığı bu kurguda \citep{garg2023rlsbench} öncel kestirimi çalışmış, ama karar kuralı için tek başına yeterli olmamıştır; bu, kalibrasyonun alan dışında bozulduğu \citep{kamath2020,desai2020calibration} ve SQuAD 2.0'da öğrenilen cevaplanamazlığın başka veri setlerine taşınmadığı \citep{sulem2021know} bulgularıyla uyumludur. f ölçülmediği için bu bir hipotezdir; hedef-holdout'ta seçilen referans eşiğin beş koşuda tuned'ı geçmesi, eksik bilginin hedef etiketlerinde olduğunu düşündürür.
+
+İki doğrulayıcı da yalnız d üzerinde eşik ayarını geçmez; bu, basit güveni tutarlı biçimde geçen bir seçici tahmin yöntemi bulunmadığı gözlemiyle uyumludur \citep{varshney2022investigating}. Parametre paylaşmayan C5'in de katkı vermemesi paylaşım açıklamasını zayıflatır. Olası bir açıklama, iki doğrulayıcının da varlık takası ve zıt anlam türü cevaplanamazların bol olduğu \citep{rajpurkar2018}, AddSent cümlelerine benzeyen \citep{jia2017} aynı SQuAD 2.0 dağılımında eğitilmesidir; bu ipucu doğrudan sınanmamıştır.
+
+\textbf{Zor artırma: AddSent türevi saldırılarda güçlü, bağımsız insan yazımı kümede (AdversarialQA) gösterilemedi.} Kazanç, şablonu paylaşmayan parafraz sorulara (T6) ve insan dikkat dağıtıcılarına (T7) da taşınır; T4'teki çok büyük fark ise kısmen şablon tanınması olabilir. Yine de bütün yeni kümeler AddSent malzemesinden türetilir ve bağımsız insan yazımı AdversarialQA'da daha-kötü-olmama bile sağlanmamıştır (H2, 2/3; seed 44'te $-$1,72 F1). Ablasyonlar veri miktarı açıklamasını büyük ölçüde dışlar (H8a). Sabit konum da AddSent kazancını öğretir (H8d), ama sabit konumla eğitilen model paragraf başına genellemez (H8b); bu, konum ipucu uyarılarıyla \citep{wang2018,ko2020look} uyumludur. Soruyla örtüşme yalıtılmadığından tam bir mekanizma öne sürmüyoruz.
+
+\textbf{Bedel: yanlılık taşınır, takas gevşetilebilir.} C6'nın cevap verme yanlılığı insan onaylı dikkat dağıtıcılı T7b'de de görüldüğünden C6 şablonuna özgü görünmemektedir; Bölüm 5.8'deki kısayol yorumu \citep{geirhos2020shortcut} bununla tutarlıdır, ama doğrudan sınanmamıştır. İkizler çekimserliği yeni kontrollerde de C3 düzeyine geri getirir; AddSent bedelleri ise seed'e duyarlıdır (H9b 2/3, H10c 2/5). R50 iki daha-kötü-olmama ölçütünü birlikte sağlar, ancak AddSent ve T1'de C6'nın gerisindedir; R50'yi ``en dengeli kol'' sayan okuma sonradan yapılmış ve betimseldir. SQuAD'da takas gevşer, ortadan kalkmaz.
+
+Ölçekte kazanç ve yanlılık sürer (H11a, H11b), ama large'da iki seed'de küçük bir temiz F1 bedeli ortaya çıkar: dev F1'de daha-kötü-olmama yalnız bir seed'de sağlanır, iki seed'de düzeltmesiz anlamlı kayıp vardır (H11c, 1/3).
+
+\textbf{İkinci veri seti ve LLM: çekirdek yinelenir, denge yinelenmez.} NQ'da baştan eğitimde, eğitimdeki üreticiyle kurulmuş kümelerde hem zor dikkat dağıtıcıların kazancı hem cevap verme yanlılığı yinelenir, ikizler de yanlılığı giderir (H14a–c). Buna karşın \%50 ikiz oranının SQuAD'daki dengesi NQ-T3b'de sağlanmaz (H14e); kazanç da yalnız eğitimdeki üreticiyle kurulmuş NQ-D'de gösterilmiş, üretici dışı bir NQ saldırısı sınanmamıştır. Sıfır örnekli tek bir 4-bit LLM, T3b'de C3'ten daha sık cevap verir (H13b), ama temiz dev2000'de de az çekimser kalır. Bu, LLM'lerde raporlanan aşırı cevaplamayla \citep{kirichenko2025abstentionbench,slobodkin2023curious} tutarlıdır; dikkat dağıtıcıya özgü bir yanlılığın kanıtı değildir ve tek model ile tek istemle sınanmıştır.
+
+\subsection{Dev'de eşik ayarlayan raporlamanın iyimserliği}
+
+Oracle kuralı, dev'de eşik seçme pratiğini temsil eder. Bu kural tek koşularda default'a göre 0,23–1,00 F1 kazanç sağlar (Tablo~\ref{tab:4}). Seed ortalamasında ise önceden sabitlenen platt+ls kuralının 0,30–0,64 F1 önündedir. Bu iyimserlik payı, doğrulayıcının seed ortalamasındaki katkısından (+0,03) bir mertebe büyüktür.
+
+Yayımlanmış SQuAD 2.0 dev sonuçlarında eşik seçim protokolü çoğu zaman açıklanmaz \citep{liu2019,he2021,he2023}. Bu nedenle 0,2–0,6 F1 mertebesindeki iyileştirme iddiaları, eşik sızıntısı dışlanmadıkça temkinle yorumlanması önerilir. Dev'de altı kuraldan en iyisini seçmek de benzer bir iyimserlik doğurabileceğinden kuralları ayrı ayrı ve önceden sabitlenmiş biçimde raporladık.
+
+Seed varyansı da iyimserlik payıyla benzer büyüklüktedir: standart sapma C2 default F1'inde 0,32, AddSent F1'inde 2,88'dir. Tek seed ile raporlanan 0,3 F1 altındaki temiz ve 3 F1 altındaki adversaryal farklar güvenilir olmayabilir; metrik farkının büyüklüğü tek başına anlamlılık testinin yerini tutmaz \citep{bergkirkpatrick2012}.
+
+\subsection{Pratik öneriler}
+
+\begin{itemize}
+\item \textbf{Karar kuralı ve kapsamı:} Eşiği ayrı bir holdout'ta seçin. Saf öncel kaymasında (aynı veri dağılımı) platt+ls kullanın; bu kural planlı 14 tek koşunun hiçbirinde anlamlı kayıp vermemiştir, ama F1 kazancı yalnız büyük kaymada beklenebilir ($\pi_{t}$ = 0,3–0,5'te tuned'dan ayırt edilemez). Veri seti değiştiğinde platt+ls tuned'a göre iki koşuda düzeltmesiz anlamlı kayıp vermiş, daha-kötü-olmama ölçütü altı koşunun yalnız ikisinde sağlanmıştır (H12a); küçük bir etiketli hedef holdout'u varsa eşiği orada seçin.
+\item \textbf{Belirsizlik ve eşik denetimi:} Holdout'ta öğrenilen kuralların GA'larını holdout'u da yeniden örnekleyerek verin; aksi hâlde tuned'ın anlamlı sonuçları abartılabilir (1.000 örneklemli yalnız-dev sayımında 7/2, iç içe bootstrap'ta 2/0). Holdout'ta seçilen eşik default'tan az çekimserliğe yol açıyorsa bunu uyarı sayın: planlı 14 koşunun dışındaki C6 koşuları ve topluluklar da sayıldığında pozitif eşikli altı durumun beşinde F1 düşmüştür (ikisi anlamlı, biri anlamsız: C6 s43 $-$0,02 [$-$0,08; 0,03]; ikisi test edilmemiş nokta kestirimi); altıncısında (L1) fark +0,01'dir.
+\item \textbf{Kalibrasyon:} ECE'yi öncel uyarlamasıyla birlikte ve en az iki kutu ayarıyla raporlayın. Uyarlama dev'de ECE'yi yaklaşık yarıya indirir, ama kaynak öncele yakın kaymada ($\pi_{t}$ = 0,3) altı koşunun altısında hafifçe artırır.
+\item \textbf{Bütçe önceliği:} Bu kurguda önce omurgaya, sonra seed topluluğuna yatırım yapılması önerilir.
+\item \textbf{Dayanıklılık raporu:} Çekimserlikli F1 ile hep-cevap F1'ini birlikte verin; altın cümlesi silinmiş, dikkat dağıtıcısı korunmuş bir cevaplanamaz kontrolü, mümkünse eğitimden farklı bir yapımla, raporlayın. Kazancı genel dayanıklılık olarak sunmadan önce üretici şablonunu paylaşmayan, bağımsız olarak insanlarca yazılmış en az bir kümede test edin \citep{jia2017,wang2018,bartolo2020}.
+\item \textbf{Dayanıklılık verisi:} Hedef saldırı ailesi biliniyorsa varlıkları bozulmuş, konumu çeşitlendirilmiş dikkat dağıtıcılarla eğitmeyi düşünün. Yanlış cevabın maliyeti yüksekse ikizlerin bir kısmını eklemeyi düşünün; r = 0,5 SQuAD'da iki ölçütü birlikte sağlamış, ama AddSent bedelini sıfırlamamış, NQ'da ise çekimserlik ölçütünü sağlamamıştır (H14e). Ara oranları yeni veri setinde yeniden sınayın.
+\item \textbf{LLM taban çizgisi:} LLM'i kodlayıcılarla aynı paragraflarda, dikkat dağıtıcılı cevaplanamaz kontrolü dikkat dağıtıcısız eşiyle birlikte vererek raporlayın. Tek istemli sonucu en az bir istem varyantıyla verin; LLM-F, AddSent F1'ini artırıp T3b çekimserliğini düşürmüştür (betimsel).
+\end{itemize}
+
+\subsection{Sınırlılıklar ve geçerlilik tehditleri}
+
+Tehditlerin tam listesi Ek materyal, Tablo S27'dedir; burada en etkili olanlar özetlenir.
+
+\textbf{Kapsam.} Modeller SQuAD 2.0'da ve üçüncü turda NQ eğitim verisinde eğitilmiştir; NQ kolları yalnız base omurgada, üç seed'le ve SQuAD hiperparametreleriyle eğitilmiştir. Yapılandırmaların çoğu üç seed'le sınanmıştır (beşe çıkarılan dördünde seed 42–44 önceki turun koşularıdır). L1 tek seed'dir; C7 ve ikiz oranı kolları large'da denenmemiş, hiperparametre araması yapılmamıştır (Ek materyal, Tablo S27).
+
+\textbf{Değerlendirme kümeleri ve etiket kalitesi.} Adversaryal kümeler SQuAD 1.1 tabanlıdır ve 1.000 orijinal soru içerir; AddOneSent, AddSent ile aynı aday havuzundan gelir. AddSent, C6'nın tasarımında kullanılmıştır ve H8a, H8c, H8d, H9, H10 ile H11a'da yeniden test kümesi olarak işlev görür; dolayısıyla bağımsız bir holdout değildir. Yeni aile dışı kümelerin tümü AddSent orijinallerinden türetilir; T4 üretici şablonunu paylaşır, T7 (698 soru) ve T7b (310) küçüktür. İnsan etiket denetimi yapılmamıştır (Bölüm 5.10); T3b, C7 ikizleriyle aynı yapım ailesindendir. Holdout küçüktür (22 makale) ve önceli dev'den farklıdır.
+
+\textbf{Natural Questions aktarımı.} Karar kuralı aktarımı (H12) yalnız C2\_\allowbreak{}r ve C3\_\allowbreak{}r ile, yeniden eğitimsiz ve tek bir kaymada (11,0 puan) yapılmıştır; C6 ve C7'nin NQ'daki yeniden eğitimsiz değerleri betimseldir, baştan eğitimle ise N6 ve N7 olarak sınanmıştır (Bölüm 5.13). Cevaplanamaz bağlamlar sözcük örtüşmesiyle seçilmiş, belirsiz ya da yalnız uzun cevaplı 1.986 soru dışlanmış ve $\pi_{t}$ kısmen dönüştürme kararlarının ürünüdür; başka makul dönüştürmeler farklı bir öncel ve f verebilir (Ek materyal, Tablo S27).
+
+\textbf{LLM taban çizgisi.} Kıyaslama tek bir açık ağırlıklı modele, 4-bit NF4 nicemlemeye ve iki sabit isteme dayanır; nicemlemenin, istem ifadesinin ve başka model ailelerinin etkisini ölçmedik (LLM-F ile farklar betimseldir). LLM tek koşudur ve C1'deki 3/3 ölçütü bu belirsizlikleri kapsamaz. Qwen2.5 raporu test verisi sızıntısını n-gram ve en uzun ortak alt dizi ölçütüyle dışladığını belirtir, ama kapsanan kıyaslama kümelerini adlandırmaz \citep{qwen2024qwen25}; SQuAD ya da NQ metinlerinin ön eğitimde bulunup bulunmadığını denetleyemedik. Olası bir bulaşma F1 düzeylerini büyük olasılıkla LLM lehine yükseltir, yani H13a ve H13c'yi tutucu yönde etkiler; çekimserlik (H13b) üzerindeki etkisinin yönü ise bilinmemektedir.
+
+\textbf{NQ'da eğitim ve test kümeleri.} Üretici test cevaplanabilirlerinin yalnız \%42,3'üne, eğitim adaylarının \%43,5'ine dikkat dağıtıcı yazabilmiştir. NQ-D ve NQ-T3b bu yüzden bozulabilir öğesi olan sorulara doğru yanlıdır ve küçüktür (816 grup, 677 soru). NQ-T3b'nin kuruluşu SQuAD T3b'den farklı olduğundan (Sapma 5) iki veri setindeki yanlılık büyüklükleri doğrudan karşılaştırılamaz. Eğitim önceli hedeften 16,63 puan yüksektir (Bölüm 4.5) ve bu kaymanın etkisini ne düzeylerde ne kol farklarında ölçtük. H14b, H14c ve H14e-T3b'deki çekimserlik farkları eşiğin kaymış öncele göre yerleşmesine duyarlı olabilir; N3'ün NQ-T3b çekimserliğinin seed'ler arasında \%75,33 ile \%86,56 arasında değişmesi bununla tutarlıdır. Kayıttan sonra yapılan sayfa-ayrık duyarlılık analizinde H14c 2/3'e, H14d 1/3'e düşer (Bölüm 5.13).
+
+\textbf{Araştırmacı serbestlik derecesi ve sapmalar.} C5 ve C6 keşifseldir ve üretici AddSent mantığını taklit eder; C7 ön kaydı ADT seed 42 sonucundan sonra yazılmış, \%34,0 değeri düzeltilmiştir. İkinci ön kayıt model çıktısı görülmeden, ama ilk turun sonuçları bilinerek yazılmıştır. Daha-kötü-olmama marjlarının ($-$0,5 / $-$1 / $-$3 / $-$5) gerekçesi ön kayıtta verilmemiştir; marjlar sezgisel seçilmiştir. Sonradan bulunan iki uygulama sapması (Bölüm 4.4) kararları değiştirmemiştir; A1'de Holm'un uygulanmaması hipotez tanımlarından çıkarılmış bir yorumdur. Üçüncü ön kayıt ilk iki turun bütün sonuçları bilinerek yazılmıştır; Sapma 4 C2 sonuçları, Sapma 5 bütün sonuçlar görüldükten sonra eklenmiştir ve ikisi de hipotez metinlerini ya da eşikleri değiştirmez. Sapma 2 ve 3 yazıldığında LLM-Z'nin çıktısı diskteydi. H14e'nin iki bileşenli okunuşu tanımdan çıkarılmış bir yorumdur; sonuç bu okumaya duyarsızdır, çünkü T3b bileşeni düzeltmesiz de hiçbir seed'de sağlanmaz (tek yönlü p $\ge$ 0,62). İki bileşenin ayrı test sayılması Holm ailesini altı teste çıkararak H14a–d'yi biraz daha tutucu yapar.
+
+\textbf{Yeniden eğitim belirlenimsizliği.} Aynı seed ve ayarla yeniden eğitim aynı modeli üretmez: L1 ile C3-large aynı yapılandırmadır, ama seed 42'de AddSent F1'leri 66,58 ve 62,52'dir. İlk tur ve ikinci tur koşuları arasındaki küçük düzey farkları (ör. Tablo~\ref{tab:6} ve Tablo~\ref{tab:10}) bu nedenle yorumlanmamalıdır.
+
+\textbf{Karıştırıcılar ve çoklu karşılaştırma.} C6-tip sahte cevap türünü tam yalıtmaz; ikiz oranı kollarında eğitimdeki cevaplanamaz oranı r ile birlikte değişir. Holm her aile içinde ve seed başına uygulanmıştır; aileler arası hata oranı denetlenmemiştir. R50 ile C6 karşılaştırması ön kayıtta yoktur; seed ortalaması farkları ve AURC için belirsizlik hesaplanmamıştır.
+
+Bu nedenle olumsuz bulgular, doğrulayıcıların ve kolay artırmanın genel olarak işe yaramadığı biçiminde okunmamalıdır: bu ayarlarda ve bu protokolde seed gürültüsünün üzerinde bir etki gözlenmemiştir.
+
+\subsection{Gelecek çalışma}
+
+İlk öncelik, hazır formlarla iki değerlendiricili insan denetimini yapmak ve onu T4b, T5b ve T7b'ye genişletmektir. İkincisi, AddSent malzemesini ve üretici şablonunu paylaşmayan saldırılarla, örneğin insan yazımı cevaplanamaz kontrollerle, aile dışı kanıtı genişletmektir; AddSent üreticisini paylaşan AddSentMod \citep{jia2017} yalnız ek bir sahte cevap ve konum denetimi sağlar. NQ teşhisi, cevap verilen aralıkların beklenen F1'ini (f) etiketsiz kestiren ya da eşiği az sayıda hedef etiketiyle uyarlayan bir kural gerektirir; ön kayıttaki adaylardan TyDi QA ve QuAC sonucu ikinci veri setinin ötesine taşıyabilir. Eğitimdeki cevaplanamaz oranı sabit tutup yalnız ikiz içeriğini değiştiren bir tasarım ve soruyla örtüşmeyi yalıtan bir ablasyon da gereklidir. LLM tarafında birden çok model ve istem, nicemlenmemiş ağırlıklar, dikkat dağıtıcısız bir SQuAD kontrolü ve bulaşma denetimi; NQ tarafında sayfa-ayrık bir bölme ve üretici dışı bir saldırı sonraki adımdır.
+
+\section{Sonuç}\label{sec:7}
+
+Bu çalışma, SQuAD 2.0'da çekimserlik kararını ve adversaryal dayanıklılığı sızıntısız bir protokol ve üç ön kayıt turuyla inceledi.
+
+AS1'e yanıtımız ham eşik için tutarsız bir kazanç, kalibre kural (platt+ls) için küçük ama daha tutarlı bir kazançtır. 1.000 örneklemli eşleştirilmiş bootstrap'ta holdout'ta seçilen ham eşik (tuned), planlı 14 tek koşunun 7'sinde anlamlı kazanç, 2'sinde anlamlı kayıp verir; önceden sabitlenen platt+ls 8 koşuda kazanç sağlar, hiçbirinde kayıp vermez. Eşik belirsizliğini de içeren iç içe bootstrap'ta bu sayılar 2/0 ve 4/0'a iner. Oracle'a kalan 0,30–0,64 F1, dev'de eşik seçmenin iyimserlik payını kestirir.
+
+AS2'ye yanıtımız öncel kestirimi ve kalibrasyon için evet, F1 için koşula bağlıdır. Saerens EM \citep{saerens2002} etiket görmeden öncel farkının \%67,8–90,0'ını kapatır ve dev'de ECE'yi yaklaşık yarıya indirir. Saf öncel kaymasında kestirim hatası her koşuda kayma büyüklüğünden küçüktür (H5b) ve F1 kazancı kaymayla büyür, ancak ölçüt 30 hücrenin 2'sinde tutmadığından H5a desteklenmez. Natural Questions'ta öncel yine kaymadan küçük hatayla kestirilir (H12b), fakat platt+ls daha-kötü-olmama ölçütünü altı koşunun yalnız ikisinde sağlar (H12a): kaynakta öğrenilen karar eşiği hedefe aktarılamamıştır.
+
+AS3'e yanıtımız olumsuzdur: cevap doğrulama iki tasarımda da tek başına kazanç sağlamamıştır ve omurga yükseltmesinin ötesine geçmemiştir. Omurga geçişi +5,35, doğrulayıcının en iyimser katkısı +0,36 F1'dir. Ortak doğrulayıcı başı 88,60 $\pm$ 0,25, yalnız eşik ayarı 88,57 $\pm$ 0,27 F1 verir; AURC'de de füzyon $-$d'den iyi değildir. Harici doğrulayıcı (C5) temiz F1'i değiştirmez ve AddSent F1'ini üç seed'in üçünde anlamlı biçimde düşürür ($-$1,99 ile $-$5,16).
+
+AS4'e yanıtımız artırmanın türüne bağlıdır. Seed topluluğu temiz F1'i artırır, ama dayanıklılıkta tutarlı kazanç vermez; kolay artırma (C4) da seed gürültüsünün ötesine geçmez. Keşifsel zor dikkat dağıtıcılar (C6) AddSent F1'ini 57,98 $\pm$ 2,48'den 82,43 $\pm$ 1,27'ye çıkarır. Kazanç dört yeni ön kayıtlı saldırıya taşınır, ancak bu kümeler AddSent malzemesinden türetilmiştir; insan yazımı AdversarialQA'da daha-kötü-olmama bile sağlanmaz (H2, 2/3; seed 44'te $-$1,72 F1). Ablasyonlar veri miktarı açıklamasını büyük ölçüde dışlar; sabit konumla eğitilen model paragraf başına genellemez (H8b); sahte cevap türünün 1–3 F1'lik katkısı iki seed'de anlamlıdır, ön kayıtlı 3/3 ölçütü sağlanmamıştır (H8c). Bedel, yeni dikkat dağıtıcılara da taşınan bir cevap verme yanlılığıdır. Cevaplanamaz ikizler (C7) çekimserliği C3 düzeyine geri getirir, ama AddSent'te seed'e duyarlı bir bedel getirir (beş seed'de 0,40–4,09 F1; H4b, H4d, H9b ve H10c sağlanmaz). SQuAD'da \%50 ikiz oranı iki daha-kötü-olmama ölçütünü birlikte sağlayarak takası daraltır, ama ortadan kaldırmaz (H9d). Large omurgada da kazanç ve yanlılık birlikte yinelenir (H11a, H11b); dev F1'de daha-kötü-olmama yalnız bir seed'de sağlanır, iki seed'de düzeltmesiz anlamlı kayıp vardır (H11c, 1/3).
+
+AS5'e yanıtımız kısmen olumludur. NQ'da baştan eğitimde zor dikkat dağıtıcılar, eğitimdeki üreticiyle kurulan NQ-D'de F1'i 20,82–29,87 artırır, NQ-T3b çekimserliğini 67,95–79,32 puan düşürür; ikizler yanlılığı giderir (H14a–c). Temiz F1 ölçütü (H14d, 2/3) ve \%50 ikiz oranının çekimserlik ölçütü (H14e, 0/3) sağlanmaz; sayfa-ayrık alt kümede H14c 2/3'e düşer. Sıfır örnekli Qwen2.5-7B-Instruct, ön kayıtlı üç karşılaştırmanın üçünde, o ölçüt için seçilmiş kodlayıcının (AddSent'te C6, T3b'de C3, dev'de C2) gerisindedir (H13a–c); AddSent'te artırmasız kodlayıcıların üstünde durması betimseldir ve takasın LLM'de var olduğunu göstermez. Sonuç tek modele, 4-bit ağırlıklara ve tek isteme dayanır.
+
+Bulgular iki eğitim veri setine (NQ'da yalnız base omurga), çoğunlukla üç seed'e, tek bir LLM'e ve insan denetiminden geçmemiş test kümelerine dayanır. Yine de ortak bir ders çıkar: çekimserlik kararı hem alan kaymasında hem adversaryal ayarda zayıf halka olarak görünmektedir ve tek bir metrikte görünen kazanç, cevaplanamaz bir kontrolde bedel olarak geri dönebilir. Dayanıklılık ve kalibrasyon iddialarının bu nedenle cevaplanamaz adversaryal kontroller ve önceden kaydedilmiş karşılaştırmalarla birlikte raporlanması önerilir.
+
+\section*{Beyanlar}
+
+\subsection*{Veri ve kod erişilebilirliği}
+
+Çalışmada kullanılan veri setleri kamuya açıktır: SQuAD 2.0 \citep{rajpurkar2018,hfsquadv2}, Adversarial SQuAD (AddSent, AddOneSent) \citep{jia2017}, AdversarialQA \citep{bartolo2020} ve Natural Questions \citep{kwiatkowski2019natural} (CC BY-SA 3.0; dev ve eğitim bölmeleri). Antonim saldırısı (T4), WordNet sözcük veritabanını kendi lisansı altında kullanır. Deney kodu, üretilmiş artırma verileri, aile dışı test kümeleri, Natural Questions dönüştürme kuralları, dört ön kayıt belgesi (ikinci ve üçüncü tur belgeleri SHA-256 özetiyle) ve tarihli Sapmalar kaydı makale kabulünde kamuya açık bir depoda paylaşılacaktır [depo bağlantısı eklenecek].
+
+\subsection*{Yazar katkıları}
+
+[yazarlar tarafından doğrulanacak] Şengül Çöl Demir: kavramsallaştırma, yöntem, yazılım, deney, analiz, yazım (ilk taslak). Ufuk Asil: danışmanlık, yazım (gözden geçirme ve düzenleme).
+
+\subsection*{Çıkar çatışması}
+
+Yazarlar herhangi bir çıkar çatışması bildirmemektedir.
+
+\subsection*{Finansman}
+
+[doldurulacak]
+
+\subsection*{Üretken yapay zekâ kullanımı beyanı}
+
+Kod geliştirme, analiz ve metin hazırlığında yapay zekâ araçlarından destek alınmıştır; tüm içerik yazarlarca denetlenmiş ve onaylanmıştır. Qwen2.5-7B-Instruct \citep{qwen2024qwen25} yalnızca deneylerde taban çizgisi olarak kullanılmıştır.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{refs}
+
+\section*{Ek Materyal}
+
+Makalenin tam sürümü (27 tablo) ek materyal olarak sunulmaktadır; ana metindeki ``Ek materyal, Tablo S\ldots{}'' ve ``Bölüm S\ldots{}'' göndermeleri bu sürüme aittir. Tam sürüm veri analizini, ayrıntılı yöntem ve hiperparametre tablolarını, tüm karar kurallarının sonuçlarını, bileşen ablasyonunu, nitel örnekleri, grup bazında hata analizini, ADT ile C7'nin tam tasarımını, geçerlilik tehditleri tablosunu (Tablo S27) ve ortam kurulumunu, kod modüllerini, koşu sırasını ve çıktı dosyalarını belgeleyen bir tekrarlanabilirlik ekini içerir. İkinci tur için ek olarak şunlar verilir: bütün düzey, koşu ve kurallar için kontrollü öncel kayması tabloları (BBSE, izotonik + EM, gerçek öncel, oracle ve ECE dahil); A2, A3, A4 ve B1 ailelerinin bütün seed tabloları (düzeltmesiz GA ve Holm öncesi ve sonrası p değerleriyle); Natural Questions dönüştürme kuralları, dışlama sayımları ve çekimserlik oranları; iç içe bootstrap, AURC ve ECE kutu duyarlılığı tabloları; NLI ön kontrolünün ayrıntıları ve veri kalitesi için hazırlanan insan değerlendirme formları. Üçüncü tur için sayfa-ayrık duyarlılık analizinin bütün seed tabloları (Tablo S-Q3.1) ve LLM ikincil göstergeleri (çekimserlik ve paragrafta birebir geçme oranları; Tablo S-Q3.2) verilir.
+
+\end{document}

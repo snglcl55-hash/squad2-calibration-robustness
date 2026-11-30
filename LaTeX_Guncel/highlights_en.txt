@@ -1,0 +1,5 @@
+- Thresholds and calibration use an article-disjoint holdout; dev only for reporting
+- Verifiers do not beat threshold tuning; prior is estimated, yet no F1 gain on NQ
+- Exploratory hard distractors raise AddSent F1 from 57.98 to 82.43
+- Non-inferiority not shown on AdversarialQA; the cost is an answering bias
+- Twins largely remove the bias; a 50% twin ratio fails to balance on NQ
