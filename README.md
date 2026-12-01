@@ -126,7 +126,7 @@ Kalibrasyon_Dayaniklilik_SQuAD2/
 ├── LaTeX_Guncel/                                    # Updated, submission-ready single-file LaTeX package
 │   ├── main_en.tex                                  # English manuscript (single .tex, <=35 pp., CL-ready)
 │   ├── main_tr.tex                                  # Turkish manuscript (single .tex, <=35 pp.)
-│   ├── refs_en.bib & refs.bib                       # Verified bibliographies (+5 Computational Linguistics articles)
+│   ├── refs_en.bib & refs.bib                       # Verified bibliographies (+3 Computational Linguistics articles)
 │   ├── supplementary_s1_en.tex & _tr.tex            # Extended Supplementary Material S1
 │   ├── highlights_en.txt & highlights_tr.txt        # Manuscript highlights
 │   └── figures/                                     # 300-DPI language-matched EN & TR figures + Hero Charts

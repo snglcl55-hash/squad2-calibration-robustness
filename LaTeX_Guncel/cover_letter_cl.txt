@@ -1,0 +1,25 @@
+Dear Editors of Computational Linguistics,
+
+We are pleased to submit our original long research article, "Leakage-Free Threshold Calibration and Hard-Distractor Robustness on SQuAD 2.0: Gains and Limits," by Şengül Çöl Demir (ORCID: 0009-0002-3426-2829) and Ufuk Asil (ORCID: 0000-0001-6769-2097), for consideration in Computational Linguistics.
+
+Submission type: Original full-length research article (with Supplementary Material S1).
+Paper focus: Evaluation & Measurement / Empirical Analysis (with secondary calibration and unanswerable-twin methodological interventions).
+Keywords (6): extractive question answering; unanswerable questions; threshold calibration; prior shift; adversarial robustness; pre-registration.
+
+Why Computational Linguistics is the appropriate venue:
+Computational Linguistics has long been a premier venue for rigorous empirical and methodological research on question answering, semantic faithfulness under input interventions, adversarial robustness, and reproducible evaluation standards. Our manuscript speaks directly to this readership by examining two pervasive methodological blind spots in extractive QA with unanswerable questions: (i) threshold leakage caused by tuning abstention thresholds on the official development set, and (ii) hidden answering bias caused by evaluating adversarial robustness exclusively on answerable benchmarks.
+
+Core contributions:
+1. A strictly leakage-free holdout protocol (22 held-out training articles) with three SHA-256-logged pre-registration rounds evaluating unlabeled Saerens-EM prior adaptation (platt+ls) and joint/external verifiers across clean evaluation, controlled prior shift, and zero-retraining transfer to Natural Questions (NQ).
+2. An in-depth empirical analysis of hard-distractor augmentation showing large gains on AddSent and four derived attacks (+24.5 F1) alongside severe answering-bias collapse on gold-deleted unanswerable controls (−11.61 to −33.97 points) and non-inferiority failure on human-written AdversarialQA, plus an evaluation of unanswerable twins and twin ratios to mitigate this trade-off.
+3. Multi-seed replication across model scale (DeBERTaV3-large), from-scratch training on NQ, and a zero-shot Qwen2.5-7B-Instruct baseline, transparently reporting both supported and unmet pre-registered hypotheses.
+
+Originality and disclosure:
+This manuscript is original, has not been published previously, and is not under concurrent consideration at any other venue. The use of AI assistance in manuscript preparation and code development is transparently disclosed in the manuscript (to be aligned with the ACL Publication Ethics Policy upon final advisor approval), and all code, data-conversion rules, pre-registration documents, and logs will be released publicly upon acceptance.
+
+Thank you for your time and consideration.
+
+Sincerely,
+Şengül Çöl Demir (Corresponding author; snglcl55@gmail.com, 250801009@ostimteknik.edu.tr)
+Ufuk Asil (ufuk.asil@ostimteknik.edu.tr)
+Department of Software Engineering, Ostim Technical University, Ankara, Türkiye

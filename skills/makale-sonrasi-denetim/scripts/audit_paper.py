@@ -75,7 +75,18 @@ def main() -> int:
     else:
         report("FAIL", "Author ORCIDs", f"Expected {len(authors)} ORCIDs, found {orcids}")
 
-    # 4. Contributions <= 3 items
+    # 4. Abstract word limit (150-250 for Computational Linguistics) & Keywords (3-6)
+    ab_m = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", tex, re.S)
+    ab_words = len(strip_latex(ab_m.group(1)).split()) if ab_m else 0
+    report("PASS" if 150 <= ab_words <= 250 else "FAIL",
+           "Abstract word count (150-250)", f"{ab_words} words")
+
+    kw_m = re.search(r"\\begin\{keyword\}(.*?)\\end\{keyword\}", tex, re.S)
+    kw_count = len([k.strip() for k in kw_m.group(1).split("\\sep") if k.strip()]) if kw_m else 0
+    report("PASS" if 3 <= kw_count <= 6 else "FAIL",
+           "Keywords count (3-6)", f"{kw_count} keywords")
+
+    # 5. Contributions <= 3 items
     contrib_sec = extract_section(tex, r"\\subsection\{(?:Contributions|Katkılar)\}")
     contrib_items = re.findall(r"\\item\b", contrib_sec)
     report("PASS" if 1 <= len(contrib_items) <= 3 else "FAIL",
@@ -119,10 +130,13 @@ def main() -> int:
     report("PASS" if not missing_figs else "FAIL", "Figure files exist",
            f"All {len(figs)} figures verified" if not missing_figs else f"Missing: {missing_figs}")
 
-    # 9. Check hardcoded Table/Figure references (rough check)
+    # 9. Check hardcoded Table/Figure references and malformed \\ref{
     hardcoded = re.findall(r"\b(?:Table|Figure|Tablo|Şekil)\s+\d+", tex)
-    report("PASS" if not hardcoded else "WARN", "Dynamic cross-references",
-           "No hardcoded Table/Figure numbers" if not hardcoded else f"Found {len(hardcoded)}: {hardcoded[:5]}")
+    malformed_refs = re.findall(r"\\\\ref\{", tex)
+    report("PASS" if (not hardcoded and not malformed_refs) else "FAIL",
+           "Dynamic cross-references",
+           "All Table/Figure \\ref commands valid" if (not hardcoded and not malformed_refs)
+           else f"hardcoded={hardcoded[:5]}, malformed={len(malformed_refs)}")
 
     print(f"\nSummary for {tex_path.name}: {failures} FAIL, {warnings} WARN")
     return 1 if failures else 0

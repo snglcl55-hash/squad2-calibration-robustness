@@ -25,7 +25,7 @@
 \setlength{\emergencystretch}{3em}
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\floatpagefraction}{0.8}
-\journal{[Dergi adı]}
+\journal{Computational Linguistics}
 
 
 \begin{document}
@@ -33,8 +33,10 @@
 \title{Supplementary Material S1 (Extended Version): Leakage-Free Threshold Calibration and Hard-Distractor Robustness on SQuAD 2.0: Gains and Limits}
 \author[ostim]{Şengül Çöl Demir\corref{cor1}}
 \ead{snglcl55@gmail.com, 250801009@ostimteknik.edu.tr}
+\ead[url]{https://orcid.org/0009-0002-3426-2829}
 \author[ostim]{Ufuk Asil}
 \ead{ufuk.asil@ostimteknik.edu.tr}
+\ead[url]{https://orcid.org/0000-0001-6769-2097}
 \cortext[cor1]{Corresponding author.}
 \affiliation[ostim]{organization={Department of Software Engineering, Ostim Technical University},
   addressline={OSTİM, 100. Yıl Bulvarı, 55/F, Yenimahalle},
@@ -1293,9 +1295,9 @@ The findings rest on two training datasets (on NQ, only the base backbone), most
 
 The datasets used in this study are publicly available: SQuAD 2.0 \citep{rajpurkar2018,hfsquadv2}, Adversarial SQuAD (AddSent, AddOneSent) \citep{jia2017}, AdversarialQA \citep{bartolo2020} and Natural Questions \citep{kwiatkowski2019natural} (CC BY-SA 3.0; dev and training splits). The antonym attack (T4) uses the WordNet lexical database under its own license. The experiment code, the generated augmentation data, the out-of-family test sets, the Natural Questions conversion rules, the four pre-registration documents (the second- and third-round documents with their SHA-256 hashes) and the dated Deviations log will be shared in a public repository upon acceptance of the paper [repository link to be added].
 
-\subsection*{Author contributions (CRediT)}
+\subsection*{Author contributions}
 
-[to be confirmed by the authors] Şengül Çöl Demir: conceptualization, methodology, software, investigation, formal analysis, writing – original draft. Ufuk Asil: supervision, writing – review and editing.
+U. Asil designed the study, supervised the research, and critically reviewed the manuscript. Ş. Çöl Demir conducted the experiments, performed the analyses, and wrote the manuscript. Both authors read and approved the final manuscript.
 
 \subsection*{Declaration of competing interest}
 
@@ -1303,11 +1305,11 @@ The authors declare no competing interests.
 
 \subsection*{Funding}
 
-[to be completed]
+This research received no specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
 
 \subsection*{Declaration of generative AI use}
 
-AI tools were used to support code development, analysis and manuscript preparation; all content was reviewed and approved by the authors. Qwen2.5-7B-Instruct \citep{qwen2024qwen25} was used only as an experimental baseline.
+During the preparation of this manuscript, limited assistance from AI tools was used to improve language and narrative coherence. While AI tools also assisted in generating code for the study, all code was developed, adapted, verified, and approved in full by the authors. The scientific content, analyses, and original contributions of the work belong entirely to the authors, who take full responsibility for all content. Qwen2.5-7B-Instruct \citep{qwen2024qwen25} was used solely as an experimental baseline.
 
 \bibliographystyle{elsarticle-num}
 \bibliography{refs_en}
